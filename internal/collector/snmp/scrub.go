@@ -4,6 +4,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"net/netip"
+	"slices"
 	"strings"
 
 	"github.com/Bestbow35/rackward/internal/model"
@@ -39,13 +40,13 @@ func Scrub(w Walk, m Mapper) Walk {
 		col, idx := splitColumn(oid)
 		switch col {
 		case sysName, sysContact, sysLocation, lldpLocSysName, lldpRemSysName, apcName, upsIdentName, rPDU2IdentName,
-			vmwVmDisplayName:
+			vmwVmDisplayName, aiAPName:
 			v = text(v, m.Name)
 		case ifName, ifDescr, ifAlias, lldpLocPortDesc, lldpRemPortDesc, mtxrOpticalName,
 			apcOutletGroupName, rPDU2OutletSwitchedName, rPDU2OutletMeteredName,
 			vmwVmNetName, vmwVmNetNetwork, hrStorageDescr:
 			v = text(v, m.Label)
-		case entPhysicalSerialNum, mtxrSerialNumber, apcSerial, rPDU2IdentSerial:
+		case entPhysicalSerialNum, mtxrSerialNumber, apcSerial, rPDU2IdentSerial, aiAPSerialNum:
 			v = text(v, m.Serial)
 		case ifPhysAddress, dot1dBaseBridgeAddress, dot3adAggPortPartnerOperSystemID, vmwVmMAC:
 			v = macValue(v, m)
@@ -108,6 +109,11 @@ func allRoots() []string {
 // scrubIndex rewrites MACs / IPs carried in a table index.
 func scrubIndex(col, idx, oid string, m Mapper) string {
 	a := arcs(idx)
+	if slices.Contains(arubaAPColumns, col) { // index = the access point's MAC
+		if mac := macFromArcs(a); mac != "" {
+			return col + "." + macArcs(m.MAC(mac))
+		}
+	}
 	switch col {
 	case dot1dTpFdbPort, dot1dTpFdbStatus:
 		if mac := macFromArcs(a); mac != "" {
