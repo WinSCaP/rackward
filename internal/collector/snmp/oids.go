@@ -98,6 +98,23 @@ const (
 	vmwVmNetConnected = ".1.3.6.1.4.1.6876.2.4.1.6"
 	vmwVmMAC          = ".1.3.6.1.4.1.6876.2.4.1.7"
 
+	// Aruba Instant, AI-AP-MIB (read only from Aruba access points). The MIB's
+	// first scalar, aiVirtualControllerKey, is a secret: never read it.
+	arubaAPProducts            = ".1.3.6.1.4.1.14823.1.2" // sysObjectID of an access point (apProducts)
+	aiVirtualControllerVersion = ".1.3.6.1.4.1.14823.2.3.3.1.1.4.0"
+	aiMasterIPAddress          = ".1.3.6.1.4.1.14823.2.3.3.1.1.6.0"  // the access point that runs the virtual controller
+	aiConductorIPAddress       = ".1.3.6.1.4.1.14823.2.3.3.1.1.16.0" // the same, in newer releases
+	// aiAccessPointTable (index = the access point's MAC, 6 arcs).
+	aiAPName           = ".1.3.6.1.4.1.14823.2.3.3.1.2.1.1.2"
+	aiAPIPAddress      = ".1.3.6.1.4.1.14823.2.3.3.1.2.1.1.3"
+	aiAPSerialNum      = ".1.3.6.1.4.1.14823.2.3.3.1.2.1.1.4"
+	aiAPModelName      = ".1.3.6.1.4.1.14823.2.3.3.1.2.1.1.6"
+	aiAPCPUUtilization = ".1.3.6.1.4.1.14823.2.3.3.1.2.1.1.7"  // percent
+	aiAPMemoryFree     = ".1.3.6.1.4.1.14823.2.3.3.1.2.1.1.8"  // bytes
+	aiAPUptime         = ".1.3.6.1.4.1.14823.2.3.3.1.2.1.1.9"  // TimeTicks
+	aiAPTotalMemory    = ".1.3.6.1.4.1.14823.2.3.3.1.2.1.1.10" // bytes
+	aiAPStatus         = ".1.3.6.1.4.1.14823.2.3.3.1.2.1.1.11" // up(1), down(2)
+
 	// HOST-RESOURCES-MIB hrStorageTable (index = hrStorageIndex). Read as
 	// health, only from VMware agents (their VMFS / NFS volumes).
 	hrStorageType            = ".1.3.6.1.2.1.25.2.3.1.2"
@@ -128,12 +145,17 @@ var walkRoots = []string{
 	dot3adAggPortPartnerOperSystemID, dot3adAggPortAttachedAggID, dot3adAggPortPartnerOperPort,
 }
 
+// arubaAPColumns are the aiAccessPointTable columns read.
+var arubaAPColumns = []string{aiAPName, aiAPIPAddress, aiAPSerialNum, aiAPModelName, aiAPCPUUtilization,
+	aiAPMemoryFree, aiAPUptime, aiAPTotalMemory, aiAPStatus}
+
 // vendorRoots are read only when sysObjectID is under the vendor's tree.
 var vendorRoots = map[string][]string{
 	mikrotikEnterprise: {mtxrSerialNumber, mtxrFirmwareVer, mtxrBoardName, mtxrOpticalName},
 	vmwareEnterprise: {vmwProdName, vmwProdVersion, vmwProdBuild, vmwProdUpdate,
 		vmwVmDisplayName, vmwVmGuestOS, vmwVmState,
 		vmwVmNetName, vmwVmNetNetwork, vmwVmNetConnected, vmwVmMAC},
+	arubaAPProducts: append([]string{aiVirtualControllerVersion, aiMasterIPAddress, aiConductorIPAddress}, arubaAPColumns...),
 }
 
 // vendorHealthRoots are read like vendorRoots, but only when health is due

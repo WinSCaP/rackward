@@ -88,12 +88,26 @@ func Parse(name string, raw collector.Raw) (*collector.Snapshot, error) {
 	fdb, extra := macTable(w, bridge, byIndex)
 	if q.esxi { // a hypervisor; its vSwitches serve no BRIDGE-MIB anyway
 		dev.Kind = model.KindServer
+	} else if q.instant { // an access point, though it bridges
+		dev.Kind = model.KindAP
 	} else if len(bridge) > 1 || len(fdb) > 0 {
 		dev.Kind = model.KindSwitch
 	} else if n, ok := w[sysServices].Number(); ok && n&4 != 0 {
 		dev.Kind = model.KindRouter
 	} else {
 		dev.Kind = model.KindOther
+	}
+	var aps []*instantAP // the Aruba Instant cluster, when the agent is its conductor
+	var me *instantAP    // the one that answered
+	if q.instant {
+		aps = instantAPs(w)
+		own := slices.Clone(dev.MACs)
+		for _, r := range rows {
+			own = append(own, r.MAC)
+		}
+		if me = answering(w, aps, own, dev.MgmtIP); me != nil {
+			instantSelf(&dev, me)
+		}
 	}
 	pw := &powerParse{dev: &dev}
 	pw.parse(w)
@@ -131,9 +145,13 @@ func Parse(name string, raw collector.Raw) (*collector.Snapshot, error) {
 		snap.Warnf("%s", m)
 	}
 	for _, a := range addresses(w, byIndex) {
+		if slices.ContainsFunc(aps, func(x *instantAP) bool { return x != me && x.ip == a.IP }) {
+			continue // another access point's own
+		}
 		a.DeviceKey, a.Source = dev.Key, Kind
 		snap.Addresses = append(snap.Addresses, a)
 	}
+	instantCluster(snap, aps, me, dev)
 	if len(rows) == 0 {
 		snap.Warnf("no IF-MIB interfaces: the agent's view may exclude ifTable")
 	}

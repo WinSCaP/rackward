@@ -54,6 +54,7 @@ type quirks struct {
 	swos       bool
 	routeros   bool
 	esxi       bool // VMware ESXi (esxi.go)
+	instant    bool // Aruba Instant access point (aruba.go)
 }
 
 func quirksFor(w Walk) quirks {
@@ -76,6 +77,7 @@ func quirksFor(w Walk) quirks {
 	// enterprise; sysDescr ("VMware ESXi <ver> build-<n> …") only fills the
 	// version when VMWARE-SYSTEM-MIB is missing.
 	q.esxi = oid == esxiObjectID
+	q.instant = strings.HasPrefix(oid, arubaAPProducts+".")
 	return q
 }
 
@@ -83,6 +85,10 @@ func quirksFor(w Walk) quirks {
 func (q quirks) device(w Walk, d *model.Device, descr string) {
 	if q.esxi {
 		esxiDevice(w, d, descr)
+		return
+	}
+	if q.instant {
+		arubaDevice(w, d, descr)
 		return
 	}
 	if q.vendor == "" {
