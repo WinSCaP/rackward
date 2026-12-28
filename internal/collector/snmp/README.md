@@ -25,6 +25,7 @@ code. Access setup: `docs/setup-guide.md` §9. Fixtures: `testdata/snmp/`.
     exist. The cable to the switch comes from LLDP: the switch's, and the agent's own if it serves LLDP-MIB
     (**not confirmed** on a real access point; a cluster's agent could only report the conductor's cable).
   - VMware ESXi: the host, its VMs as guests and its datastores ("VMware ESXi" below).
+  - Aruba Instant: every access point of the cluster as a device ("Aruba Instant" below).
 - Logical interfaces (`stack.go`, any vendor): an LLDP local port, bridge port or LAG member that is a logical
   interface (a Junos unit `ge-0/0/1.0`, a VLAN sub-interface) stands for the port under it: from IF-MIB
   ifStackTable while each layer has one interface under it, else the name `<port>.<number>`. Physical ports are
@@ -71,6 +72,25 @@ VMWARE-SYSTEM-MIB is missing.
 |---|---|
 | `esxi-6.7u3/` | ESXi 6.7 U3 on a mini PC, v3 (SHA/AES), scrubbed recording with health (2026-12-02): 4 VMs, one VMFS volume |
 | `esxi-8.0u3/` | ESXi 8.0 U3 nested under VMware Workstation, v3 (SHA/AES), scrubbed recording with health (2026-12-02): one never-run VM without Tools, a datastore and OSDATA |
+
+### Aruba Instant (decision 0169, `aruba.go`)
+An agent with a sysObjectID under `…14823.1.2` (apProducts) is an access point. The conductor's agent, which also answers on
+the virtual controller's address, lists the whole cluster in AI-AP-MIB aiAccessPointTable; on the others it is empty.
+
+- **One device per access point:** key `ap:<MAC>`, kind ap, name, model as Aruba writes it (`515`), serial, address and
+  status. CPU, memory and uptime are its `Usage`, left out while it is down. The version is the virtual controller's, for all.
+- **The one that answered** is one of them, not an extra device: found by its own ports' MACs, else
+  aiConductorIPAddress / aiMasterIPAddress, else the address read. Only its ports are read. When nothing says which one it
+  is, it stays a device of its own, with a warning.
+- **No virtual controller address set?** Then the source is the conductor's own address, and lists the cluster only while that
+  access point is the conductor. With the address set, the source follows the role.
+- **A member read directly** gives itself alone (model and version from sysDescr) and merges with its cluster entry by MAC.
+- **Never read:** aiVirtualControllerKey, a secret.
+- **Scrubbing:** access point names → names, serials → serials, MACs in the table index → MACs.
+
+| Fixture | What |
+|---|---|
+| `synthetic-aruba-instant/` | **SYNTHETIC**, hand-written from AI-AP-MIB: three AP-515s read at the conductor |
 
 ### UPSes and PDUs (M21, decision 0036, `power.go`)
 One probe GET (`upsIdentModel`; on APC agents also `upsBasicIdentModel` and `rPDU2IdentModelNumber.1`); an agent that
