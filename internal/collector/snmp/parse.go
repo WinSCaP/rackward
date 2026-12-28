@@ -158,6 +158,9 @@ func Parse(name string, raw collector.Raw) (*collector.Snapshot, error) {
 		snap.Addresses = append(snap.Addresses, a)
 	}
 	instantCluster(snap, aps, me, dev)
+	if q.instant {
+		arubaWiFi(snap, w)
+	}
 	if len(rows) == 0 {
 		snap.Warnf("no IF-MIB interfaces: the agent's view may exclude ifTable")
 	}

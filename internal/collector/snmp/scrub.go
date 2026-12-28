@@ -32,6 +32,7 @@ func Scrub(w Walk, m Mapper) Walk {
 		n, _ := w[col].Number()
 		return n
 	}
+	bssids := newBSSIDMapper(w, m)
 	var free []string
 	for oid, v := range w {
 		if !allowed(oid) {
@@ -40,7 +41,7 @@ func Scrub(w Walk, m Mapper) Walk {
 		col, idx := splitColumn(oid)
 		switch col {
 		case sysName, sysContact, sysLocation, lldpLocSysName, lldpRemSysName, apcName, upsIdentName, rPDU2IdentName,
-			vmwVmDisplayName, aiAPName:
+			vmwVmDisplayName, aiAPName, aiClientName:
 			v = text(v, m.Name)
 		case ifName, ifDescr, ifAlias, lldpLocPortDesc, lldpRemPortDesc, mtxrOpticalName,
 			apcOutletGroupName, rPDU2OutletSwitchedName, rPDU2OutletMeteredName,
@@ -50,6 +51,8 @@ func Scrub(w Walk, m Mapper) Walk {
 			v = text(v, m.Serial)
 		case ifPhysAddress, dot1dBaseBridgeAddress, dot3adAggPortPartnerOperSystemID, vmwVmMAC:
 			v = macValue(v, m)
+		case aiRadioMAC, aiWlanBSSID, aiClientBSSID:
+			v = macValue(v, bssids)
 		case vmwVmGuestOS:
 			free = append(free, oid)
 		case lldpLocChassisID:
@@ -112,6 +115,11 @@ func scrubIndex(col, idx, oid string, m Mapper) string {
 	if slices.Contains(arubaAPColumns, col) { // index = the access point's MAC
 		if mac := macFromArcs(a); mac != "" {
 			return col + "." + macArcs(m.MAC(mac))
+		}
+	}
+	if slices.Contains(arubaWiFiRoots, col) && len(a) >= 6 { // the access point's or client's MAC, then a radio's or WLAN's number
+		if mac := macFromArcs(a[:6]); mac != "" {
+			return col + "." + macArcs(m.MAC(mac)) + strings.TrimPrefix(idx, macArcs(mac))
 		}
 	}
 	switch col {

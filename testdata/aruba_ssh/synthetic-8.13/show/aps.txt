@@ -1,0 +1,8 @@
+
+3 Access Points
+---------------
+Name          IP Address  Mode    Spectrum  Clients  Type         IPv6 Address  Mesh Role  Zone  Serial #    radio0 Channel  radio0 Power (dBm)  Age             Link Local IP Address  Uplink Port  Hierarchy Mode  Crash Info  
+----          ----------  ----    --------  -------  ----         ------------  ---------  ----  --------    --------------  ------------------  ---             ---------------------  -----------  --------------  ----------  
+ap-attic      10.0.0.31*  access  disable   7        515(indoor)  --            N/A        -     SYNTHAP001  100E            18                  24d:7h:46m:59s  --                     eth0         member          No          
+ap-hall  (1)  10.0.0.32   access  disable   4        515(indoor)  --            N/A        -     SYNTHAP002  116E            18                  24d:7h:28m:49s  --                     eth0         member          No          
+ap-office     10.0.0.33   access  disable   16       515(indoor)  --            N/A        -     SYNTHAP003  100E            18                  24d:7h:27m:52s  --                     eth0         member          No          

@@ -1,0 +1,20 @@
+version 8.13.0.0-8.13.0
+virtual-controller-country NL
+virtual-controller-key [masked]
+name instant-lab
+terminal-access
+ntp-server pool.ntp.org
+clock timezone Amsterdam 01 00
+clock summer-time CEST recurring last sunday march 02:00 last sunday october 03:00
+rf-band all
+allowed-ap 02:00:00:00:31:01
+syslog-level warn system
+hash-mgmt-password
+hash-mgmt-user admin [masked]
+hash-mgmt-user view-only [masked] usertype read-only
+wlan ssid-profile lab-wifi
+ enable
+ essid lab-wifi
+ wpa-passphrase [masked]
+ opmode wpa3-sae-aes
+ rf-band all

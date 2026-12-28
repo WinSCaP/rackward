@@ -14,11 +14,13 @@ directory can be replayed with `rackward probe <kind> -replay <dir>`.
 | `media/synthetic-holyarrs/` | **SYNTHETIC** HolyArrs with SABnzbd (decision 0153), hand-written after its source; see its README |
 | `snmp/swos-2.18/` | The lab CRS317 on SwitchOS 2.18 read over **SNMP v2c** (M8, 2026-11-22, cabling unchanged): `walk.txt` + `target.txt`. Same scrub map, so `TestFixtureGateSNMP` grades it with the unifi/proxmox/truenas sets |
 | `snmp/ex2200c-12.3-01/`, `-02/` | Two Juniper EX2200-C on Junos 12.3R12-S21, v2c, scrubbed recordings (2026-12-07), cabled to each other: a 2-link `ae0`, and each `me0` to the other's `ge-0/0/11`. Junos interface names kept |
+| `snmp/synthetic-aruba-instant-wifi/` | **SYNTHETIC** Aruba Instant cluster with radios and four Wi-Fi clients of known names, for the roaming test. The real one is `aruba-instant-8.13` |
 | `snmp/synthetic-lldp/` | **SYNTHETIC** SNMP walk (LLDP-MIB, Q-BRIDGE, ENTITY, LAG MIB), hand-written from the MIBs |
 | `snmp/aruba-instant-8.13/` | An Aruba Instant cluster of three AP-515s on 8.13.0.0, read over **SNMPv3** at the conductor (decision 0174, 2026-12-28), with `snmpwalk` and not `probe -record`: ipAddrTable and the virtual controller's scalars weren't walked. Its owner masked it first; by hand, sysObjectID, the version and the GRE interfaces' zero MACs, which the masking had changed, were put back. Then scrubbed: the scrubber takes the version for an address, so it reads `10.250.0.5` |
 | `snmp/synthetic-aruba-instant/` | **SYNTHETIC** SNMP walk of an Aruba Instant cluster of three AP-515s (decision 0174), hand-written from AI-AP-MIB, with the virtual controller's scalars that the recording lacks |
 | `snmp/esxi-6.7u3/` | A standalone ESXi 6.7 U3 host read over **SNMPv3** (decision 0051, 2026-12-02), health included: VMWARE-SYSTEM-MIB, VMWARE-VMINFO-MIB (4 VMs), ENTITY-MIB, hrStorageTable. Not part of the dev lab, so its own scrub map: its MACs match no other set |
 | `snmp/esxi-8.0u3/` | ESXi 8.0 U3 nested under VMware Workstation, read over **SNMPv3** (decision 0051, 2026-12-02), health included: one never-run VM without VMware Tools, a datastore and OSDATA. Same scrub map as `esxi-6.7u3` |
+| `aruba_ssh/synthetic-8.13/` | **SYNTHETIC** Aruba Instant cluster over SSH (decision 0175): `show aps`, the masked config, two logs. Hand-written after real output |
 | `mikrotik/synthetic-7/` | **SYNTHETIC** RouterOS v7 (hand-written, see its README). Replace with a recording |
 | `<kind>/synthetic-logs/` | **SYNTHETIC** log reads for proxmox, truenas, unifi, mikrotik (decision 0021), hand-written in the shapes seen on the lab; each has a README |
 | `gate/expected-topology.yaml` | scrubbed answer key for the recordings above (`TestFixtureGate`) |

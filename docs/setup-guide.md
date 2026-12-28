@@ -36,6 +36,8 @@ proving it works *and* that it really is read-only, and adding it to the config.
 9. [Generic SNMP devices](#9-generic-snmp-devices)
    - 9a. [Devices no source can see (dumb switches)](#9a-devices-no-source-can-see-dumb-switches)
    - 9b. [VMware ESXi (over SNMP)](#9b-vmware-esxi-over-snmp)
+   - 9c. [Aruba Instant (over SNMP)](#9c-aruba-instant-over-snmp)
+   - 9d. [Aruba Instant: configuration and logs (over SSH)](#9d-aruba-instant-configuration-and-logs-over-ssh)
 10. [Bonds and LAGs](#10-bonds-and-lags)
 11. [Service checks](#11-service-checks)
     - 11a. [The start page (Home)](#11a-the-start-page-home)
@@ -105,6 +107,8 @@ proving it works *and* that it really is read-only, and adding it to the config.
 | LLDP-MIB, Q-BRIDGE (§9) | lldpd on Debian 13 through net-snmp, for LLDP-MIB | ✅ LLDP-MIB: a neighbour with its name and ports (2026-12-28). ⚠️ Q-BRIDGE: written from the MIB (synthetic fixture); no lab device serves it |
 | VMware ESXi over SNMP (§9b) | ESXi 6.7 U3 (mini PC, 4 VMs), ESXi 8.0 U3 (nested under VMware Workstation, 1 VM) | ✅ every step in §9b: v3 user by `esxcli`, VMs with MACs and port groups, hardware, datastores and OSDATA with sizes matching `esxcli storage filesystem list`, a SET ignored (8.0), firewall limited to one address (8.0) (2026-12-02). VMs on the map behind a switch port: not checked (no switch read in that network) |
 | Junos EX over SNMP (§9) | 2× EX2200-C-12P-2G, Junos 12.3R12, non-ELS (v2c), reported by a contributor | ⚠️ two switches shown as two devices, four cables as four links (two LAG members under `ae0`) with the name rule (2026-12-03). The ifStackTable path and the chassis-ID veto (decision 0058) are not yet checked on a live Junos switch |
+| Aruba Instant over SNMP (§9c) | 3 × Aruba 515, Instant 8.13.0.0 (a user's), read at the conductor | ⚠️ v3 with SHA and AES answers, and lists all three access points with name, model, serial, CPU, memory, uptime and status, their radios and their Wi-Fi clients; no LLDP-MIB (`snmpwalk`, 2026-12-28). Not yet read by Rackward itself; the menus are from Aruba's documentation |
+| Aruba Instant over SSH (§9d) | 3 × Aruba 515, Instant 8.13.0.0 (a user's) | ⚠️ the three commands answer to a read-only account, and their real, masked output is read correctly (2026-12-28). Rackward itself has not signed in to a real access point yet |
 | Devices and cables added by hand, suggestions (§9a) | dev lab | ✅ a suggested port accepted, a dumb switch added and cabled in the UI (2026-11-22) |
 | Unraid (§6a) | — | ⚠️ written from the Unraid API's GraphQL schema (synthetic fixtures); no Unraid server in the lab |
 | Synology (§6b) | — | ⚠️ written from DSM 7 Web API answers recorded by py-synologydsm-api (synthetic fixtures); no Synology in the lab |
@@ -167,6 +171,7 @@ it isn't sure and points to the list. Nothing else is contacted, and nothing is 
 | Pangolin's integration API (optional) | 443 or 3003/tcp | 0158 |
 | Pi-hole / AdGuard Home / Technitium / TelltaleDNS / Kea (2.x: Control Agent) | 80 / 3000 / 5380 / 8053 / 8004 (8000) tcp (and 53/tcp for the check) | M15 |
 | SNMP | 161/udp | M8 |
+| Aruba Instant over SSH (optional) | 22/tcp, to every access point | 0175 |
 | Services on Proxmox guests (checks, §11) | the guests' service ports (TCP), ICMP for ping checks | M5 |
 
 Quick check from the Rackward host:
@@ -1978,6 +1983,183 @@ ESXi uses, with v3, `SHA` and `AES` already set, and its guide is this section's
 
 ---
 
+## 9c. Aruba Instant (over SNMP)
+
+> ⚠️ Written from Aruba's documentation (Instant 8.5 to 8.12). On three Aruba 515s with Instant 8.13.0.0, a v3 user with
+> SHA and AES works and all three access points are listed (2026-12-28). The steps marked 🟨 aren't confirmed on a real
+> access point yet. Verify them and update the table at the top.
+
+The configuration and the logs aren't in SNMP: they are a second source, over SSH (§9d).
+
+For access points in **Instant** mode (Instant 8.x), where one of them, the conductor, runs the virtual controller.
+Not for AOS 10, and not for access points run by a mobility controller. They are an ordinary SNMP source (§9).
+
+**Rackward reads:** every access point of the cluster from one source. The conductor has the list of all of them:
+
+| MIB | Gives |
+|---|---|
+| AI-AP-MIB aiAccessPointTable | every access point: name, model, serial, IP address, MAC, CPU, memory, uptime, up or down |
+| AI-AP-MIB aiRadioTable | each radio: channel, width, power, airtime in use, number of clients |
+| AI-AP-MIB aiWlanTable, aiClientTable | the Wi-Fi clients: name, IP address, access point, band, channel, signal and rates. When one moves to another access point, Rackward can say so (alert "A device moves to another Wi-Fi access point", §12) |
+| AI-AP-MIB (virtual controller) | the cluster's firmware version, shown on each access point; which one is conductor |
+| The standard tables of §9 | for the access point that answers: its ports with link and speed. Its MAC table is left out, because it lists Wi-Fi clients. On 8.13.0.0 there is no LLDP-MIB (`No Such Object`), so no neighbours |
+
+The same MIB also holds the virtual controller's key: Rackward never asks for it.
+
+### Choose the address
+Over SSH, signed in with the **View Only** account (*Configuration → System → Admin → View Only* sets its name and
+password):
+```
+show summary       # VC IP Address: 0.0.0.0 means none is set; Conductor IP Address
+show aps           # the conductor's address is marked with *
+```
+- **A virtual controller IP is set:** use it.
+- **None is set, the quick way:** use the conductor's own address. When another access point takes over as conductor,
+  Rackward sees only the one it asks, until you change the address.
+- **None is set, the lasting way:** 🟨 on the conductor's web page, *Configuration → System → General*, set **Virtual
+  Controller IP** to a free address in the access points' network, and **Save**. It stays the same whichever access
+  point is conductor.
+
+### Create read-only access
+SNMP doesn't answer until a user or a community exists. On the conductor's web page, as an admin (the View Only account
+can't change it; menus of Instant 8.12):
+1. Log in at the address you chose.
+2. 🟨 *Configuration → System → Show advanced options → Monitoring → SNMP*.
+3. Under **Users for SNMPV3**, click **+**: name `rackward`, authentication protocol **SHA** and its password,
+   privacy protocol **AES** and its password (8 to 32 characters each). **OK**, then **Save**. Aruba's older guides list
+   only DES: pick that if the list has no AES.
+4. 🟨 Only if v3 doesn't work: under **Community Strings for SNMPV1 and SNMPV2**, click **+** and add a long random
+   string, then **OK** and **Save**. It travels in clear text, so keep SNMP on a management network.
+5. 🟨 Remove a community you don't use, such as `public`: anyone who knows it can read the access points.
+
+🟨 The same user from the command line instead, over SSH as an admin. Aruba's guide doesn't spell out how the two
+protocols are written (`<auth-protocol>`, `<privacy-protocol>`), so the web page is the surer way:
+```
+configure terminal
+snmp-server user rackward <auth-protocol> <auth-password> <privacy-protocol> <privacy-password>
+end
+commit apply
+```
+🟨 `show snmp-configuration` lists the communities and v3 users.
+
+**Limit who can ask.** *Configuration → Security → Inbound Firewall → Management Subnets* isn't a lock for SNMP: Aruba
+documents it for Telnet, SSH and the web page only. Allow UDP 161 from the Rackward host alone on your router or
+switch.
+
+Access points managed by **Aruba Central** get this from Central instead: *Access Points → Config → Show Advanced →
+System → SNMP*. In older Instant versions the same settings are under *System → Show advanced options → Monitoring*.
+
+Copy the passwords to `RACKWARD_SNMP_AUTH` and `RACKWARD_SNMP_PRIV`.
+
+### Verify
+From the Rackward host (`10.0.0.30` is the address you chose; the second command is confirmed on 8.13.0.0):
+```sh
+# what it says it is
+snmpget  -v3 -l authPriv -u rackward -a SHA -A "$RACKWARD_SNMP_AUTH" -x AES -X "$RACKWARD_SNMP_PRIV" 10.0.0.30 1.3.6.1.2.1.1.1.0
+# the names of the access points: all of them should be listed (AI-AP-MIB)
+snmpwalk -v3 -l authPriv -u rackward -a SHA -A "$RACKWARD_SNMP_AUTH" -x AES -X "$RACKWARD_SNMP_PRIV" 10.0.0.30 1.3.6.1.4.1.14823.2.3.3.1.2.1.1.2
+# what Rackward makes of it
+rackward probe aruba-01
+```
+**Read-only:** Aruba documents the community as read-only, and that an Instant access point can't be changed over SNMP.
+Rackward sends GET requests only.
+
+### Config
+
+**In the app (easiest):** Sources → **Aruba Instant** → fill in the same values, **Test**, **Save**. Its form has v3,
+`SHA` and `AES` already set, and its guide is this section's steps. **Or** in `config.yaml`:
+```yaml
+collectors:
+  snmp:
+    - name: aruba-01
+      enabled: true
+      target: "10.0.0.30"           # the virtual controller's IP, or the conductor's own
+      version: v3
+      username: rackward
+      auth_protocol: SHA
+      auth_password: ${RACKWARD_SNMP_AUTH}
+      priv_protocol: AES
+      priv_password: ${RACKWARD_SNMP_PRIV}
+```
+With a community instead: `version: v2c` and `community: ${RACKWARD_SNMP_COMMUNITY}`, without the v3 lines.
+
+### Notes
+- **Only the conductor has the list.** Read at its own address, another access point gives only itself: model, firmware
+  and ports, without serial, CPU, memory, uptime or Wi-Fi clients. If the others stop being updated, check which one is conductor.
+- `Unknown user name`: the access point that answered doesn't have that v3 user. Check the name, that you clicked **Save**
+  after **OK**, and the address.
+- **Wi-Fi:** radios that are down and a third radio (it can be 6 GHz) are left out, and SSID names aren't read. The signal is
+  worked out from the radio's noise floor and the client's signal-to-noise ratio. On a network with a login per person
+  (802.1X), a client's name can be that person's user name.
+- A member added as a source of its own is joined with its entry from the cluster by MAC, so it doesn't show twice.
+- **Cables** come from the other end: Instant gives no LLDP neighbours over SNMP. Add the switch or router the access points
+  are plugged into, with LLDP on (RouterOS: §4). The ports of the access points that don't answer aren't read either.
+- An access point that is down stays listed as down, without CPU, memory and uptime.
+
+---
+
+## 9d. Aruba Instant: configuration and logs (over SSH)
+
+> ⚠️ The commands and the View Only account are confirmed on three Aruba 515s with Instant 8.13.0.0 (2026-12-28).
+> Rackward itself hasn't signed in to a real access point yet. Update the table at the top once it has.
+
+SNMP (§9c) gives the access points, their radios and the Wi-Fi clients. This second source adds what SNMP doesn't have. Each works
+without the other; with both, every access point is still one device.
+
+**Rackward reads**, with three commands and nothing else:
+
+| Command | Gives |
+|---|---|
+| `show running-config` | the cluster's configuration, every version of it, under *Monitoring → Configs* (§14f) |
+| `show log system`, on each access point | their logs, in *Logs* (§14a): logins, failed logins, warnings and errors |
+| `show aps` | which access points there are: name, address, model, serial |
+
+### Use the View Only account
+On the conductor's web page, as an admin: *Configuration → System → Admin → **View Only***. Set a username (`view-only`)
+and a long random password, and **Save**. It is the same account on every access point of the cluster, and it can't change
+anything. Don't give Rackward the admin account above it (*Local*).
+
+### Get the host keys
+A host key proves that Rackward talks to your access point before it sends the password. From the Rackward host, with the
+addresses of **all** your access points (each can have its own key):
+```sh
+ssh-keyscan -t ed25519,ecdsa,rsa 10.0.0.31 10.0.0.32 10.0.0.33 2>/dev/null | awk '{print $2, $3}' | sort -u | paste -sd,
+```
+The one line it prints is the host key setting. Without `ssh-keyscan`: leave it empty and press **Test**. The error shows the
+key of the address you entered; the other access points' keys show under *Logs → Where logs come from*.
+
+### Verify
+```sh
+ssh view-only@10.0.0.30            # then: show running-config, show log system, exit
+rackward probe aruba-ssh           # what Rackward makes of it
+```
+**Read-only:** in that session, `configure terminal` should be refused (🟨 not tried on a real access point).
+
+### Config
+**In the app (easiest):** Sources → **Aruba Instant (SSH)** → fill in the same values, **Test**, **Save**. **Or** in `config.yaml`:
+```yaml
+collectors:
+  aruba_ssh:
+    - name: aruba-ssh
+      enabled: true
+      target: "10.0.0.30"           # the virtual controller's IP, or the conductor's own (§9c)
+      username: view-only
+      password: ${RACKWARD_ARUBA_PASSWORD}
+      host_key: "ssh-ed25519 AAAA…,ssh-rsa AAAA…"
+```
+
+### Notes
+- **Secrets** (Wi-Fi passphrases, the virtual controller's key, password hashes, RADIUS and SNMP secrets) are masked the moment the
+  configuration arrives. A downloaded version is for comparing, not for restoring.
+- The configuration belongs to the cluster, so it is listed under the source's name and not on one access point's page.
+- *"isn't in Host key"* for one access point: add its key too. The logs of the others are read meanwhile.
+- *"two reads in a row differ"*: the configuration was being changed. It is read again in the next cycle.
+- Rackward signs in about every 5 minutes, and Instant logs that. Rackward leaves its own logins out of *Logs*, so use the
+  View Only account for nothing else: other logins with it wouldn't show either.
+- The logs live in the access points' memory: a restart empties them, but not what Rackward already has.
+
+---
+
 ## 10. Bonds and LAGs
 
 Bonded links (LACP / 802.3ad) appear as several cables between the same two devices.
@@ -2701,6 +2883,7 @@ Where entries come from:
 | TrueNAS (§6) | audit log: sign-ins, sudo, settings changed, SMB sign-ins | Read-only Administrator |
 | UniFi (§3) | system log: admin sign-ins and changes, clients, VPN, firewall blocks, port and WAN trouble | View Only |
 | RouterOS (§4) | its log: logins (SSH, Winbox, web), failed logins, link changes, config changes | `read` group |
+| Aruba Instant over SSH (§9d) | each access point's system log: logins, failed logins, warnings and errors | View Only |
 | Syslog | anything a host sends: SSH logins and failures, sudo/su, console logins, NIC link changes, firewall drops, OOM kills, failed systemd units, SMART warnings | send it to Rackward |
 
 Sources' logs are read every `logs.interval` (1 min); the first read goes back `logs.backfill` (24 h).
@@ -3165,6 +3348,7 @@ configs and their changes.
 | UniFi (§3) | each device's settings; the site's networks, Wi-Fi, port profiles, forwards, firewall, routes, settings | nothing new |
 | Proxmox (§2) | every guest's config | nothing new |
 | OpenWrt (§5a) | system, network, wireless, dhcp, firewall, dropbear, uhttpd, upnpd, `uci export`-like | the four new packages in the ACL |
+| Aruba Instant (§9d) | the cluster's running configuration; listed under the source's name, not on a device | an SSH source next to SNMP |
 | OPNsense (§5b) | config.xml | *Diagnostics: Configuration History* (optional: it can also revert) |
 | pfSense (§5c) | not kept: no read path | — |
 

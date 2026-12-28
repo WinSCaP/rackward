@@ -390,6 +390,7 @@ const kindName: Record<string, string> = {
   mikrotik: "RouterOS",
   swos: "SwitchOS",
   snmp: "SNMP",
+  aruba_ssh: "Aruba Instant",
   docker: "Docker",
   demo: "Demo",
 };
@@ -398,6 +399,7 @@ const readsWhat: Record<string, string> = {
   truenas: "sign-ins, sudo, admin changes, SMB sign-ins",
   unifi: "admin sign-ins and changes, clients, VPN, firewall, port and WAN events",
   mikrotik: "logins, failed logins, link changes, config changes",
+  aruba_ssh: "each access point's system log: logins, failed logins, warnings and errors",
   demo: "a scripted day of activity",
 };
 

@@ -15,7 +15,7 @@ type ConfigFile struct {
 	Name string `json:"name"`
 	// Format is how Content is laid out, for the diff's section names:
 	// "ini" ([section] headers), "routeros" (/menu headers), "uci" (config
-	// sections), "kv" (key: value lines), "xml", "json".
+	// sections), "indent" (indented under their header), "kv" (key: value lines), "xml", "json".
 	Format string `json:"format"`
 	// Ext is the download's file extension: ".txt", ".conf", ".xml", ".json".
 	Ext     string `json:"ext"`
