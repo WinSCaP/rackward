@@ -1,6 +1,9 @@
 package snmp
 
 import (
+	"fmt"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/Bestbow35/rackward/internal/collector"
@@ -124,6 +127,107 @@ func TestArubaChannel(t *testing.T) {
 	} {
 		if ch, w := arubaChannel(c.v); ch != c.ch || w != c.width {
 			t.Errorf("%+v = %d, %d MHz, want %d, %d", c.v, ch, w, c.ch, c.width)
+		}
+	}
+}
+
+// The whole read (SYNTHETIC fixture): every access point has its two radios, and every client is on the right one.
+func TestParseArubaWiFi(t *testing.T) {
+	s := load(t, "synthetic-aruba-instant-wifi")
+	if len(s.Devices) != 7 || len(s.WiFi) != 3 || len(s.Warnings) != 0 {
+		t.Fatalf("devices = %d, wifi = %d, warnings = %q", len(s.Devices), len(s.WiFi), s.Warnings)
+	}
+	type client struct {
+		mac, band                   string
+		channel, signal, noise      int
+		toClientMbps, fromClientMbs float64
+	}
+	for ap, want := range map[string]struct {
+		ch5, ch24 int
+		clients   []client
+	}{
+		"ap:02:00:00:00:31:01": {100, 11, []client{
+			{"02:00:00:00:03:01", model.Band5, 100, -53, -95, 866, 650},
+			{"02:00:00:00:03:02", model.Band24, 11, -67, -97, 58, 72}}},
+		"ap:02:00:00:00:31:02": {116, 1, []client{{"02:00:00:00:03:03", model.Band5, 116, -59, -94, 433, 400}}},
+		"ap:02:00:00:00:31:03": {100, 11, []client{{"02:00:00:00:03:04", model.Band24, 11, -78, -98, 24, 6}}},
+	} {
+		var got *model.WiFiAP
+		for i := range s.WiFi {
+			if s.WiFi[i].DeviceKey == ap {
+				got = &s.WiFi[i]
+			}
+		}
+		if got == nil || len(got.Radios) != 2 || len(got.Clients) != len(want.clients) || got.Source != s.Collector {
+			t.Errorf("%s: %+v", ap, got)
+			continue
+		}
+		a, b := got.Radios[0], got.Radios[1]
+		if a.Band != model.Band5 || a.Channel != want.ch5 || a.WidthMHz != 80 || a.TxPowerDBm == nil || a.UtilPct == nil ||
+			b.Band != model.Band24 || b.Channel != want.ch24 || b.WidthMHz != 20 || a.Clients+b.Clients != len(want.clients) {
+			t.Errorf("%s radios: %+v", ap, got.Radios)
+		}
+		for i, w := range want.clients {
+			c := got.Clients[i]
+			if c.MAC != w.mac || c.DeviceKey != "client:"+w.mac || c.Band != w.band || c.Channel != w.channel || c.SignalDBm != w.signal ||
+				c.NoiseDBm == nil || *c.NoiseDBm != w.noise || c.TxMbps != w.toClientMbps || c.RxMbps != w.fromClientMbs {
+				t.Errorf("%s client: %+v, want %+v", ap, c, w)
+			}
+		}
+	}
+	if d := deviceNamed(t, s, "phone-01"); d.Kind != model.KindClient || !d.Observed || d.MgmtIP != "10.0.0.31" {
+		t.Errorf("phone-01: %+v", d)
+	}
+}
+
+// countingMapper counts MACs up like the scrubber's own map does.
+type countingMapper struct {
+	fakeMapper
+	macs map[string]string
+}
+
+func (c countingMapper) MAC(real string) string {
+	if c.macs[real] == "" {
+		c.macs[real] = fmt.Sprintf("02:00:00:00:00:%02x", len(c.macs)+1)
+	}
+	return c.macs[real]
+}
+
+// Client names, MACs and BSSIDs are replaced in values and indices, and every client is still on its access point and
+// radio after it, also on a second SSID.
+func TestScrubArubaWiFi(t *testing.T) {
+	raw, err := collector.ReadRaw("../../../testdata/snmp/synthetic-aruba-instant-wifi")
+	if err != nil {
+		t.Fatal(err)
+	}
+	w, err := ParseWalk(raw[WalkFile])
+	if err != nil {
+		t.Fatal(err)
+	}
+	second := Value{Type: 'x', Bytes: []byte{2, 0, 0, 0, 0x31, 0x32}} // ap-01, radio 1
+	w[aiWlanBSSID+".2.0.0.0.49.1.2"] = second
+	w[aiClientBSSID+".2.0.0.0.3.2"] = second
+	places := func(walk []byte) []string {
+		s, err := Parse("t", collector.Raw{WalkFile: walk})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out []string
+		for _, a := range s.WiFi {
+			for _, c := range a.Clients {
+				out = append(out, fmt.Sprintf("channel %d of %v, %d dBm", c.Channel, []int{a.Radios[0].Channel, a.Radios[1].Channel}, c.SignalDBm))
+			}
+		}
+		slices.Sort(out)
+		return out
+	}
+	scrubbed := Scrub(w, countingMapper{macs: map[string]string{}}).Encode()
+	if a, b := places(w.Encode()), places(scrubbed); len(a) != 4 || !slices.Equal(a, b) {
+		t.Errorf("clients before: %q\nafter: %q", a, b)
+	}
+	for _, real := range []string{"phone-01", "10.0.0.31", "020000003121", "020000003132", ".2.0.0.0.3.1 ", ".2.0.0.0.49.1.0 "} {
+		if strings.Contains(string(scrubbed), real) {
+			t.Errorf("%q survived the scrub", real)
 		}
 	}
 }

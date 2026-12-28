@@ -222,6 +222,39 @@ func radioOf(radios []*arubaRadio, bssid string) *arubaRadio {
 	return best
 }
 
+// bssidMapper replaces BSSIDs so that a radio's still count up from its MAC: that is how a client's radio is found.
+type bssidMapper struct {
+	Mapper
+	radios []*arubaRadio
+}
+
+func newBSSIDMapper(w Walk, m Mapper) bssidMapper {
+	b := bssidMapper{Mapper: m}
+	for _, v := range w.Column(aiRadioMAC) {
+		if n := macNumber(macBytes(v.Bytes)); n != 0 {
+			b.radios = append(b.radios, &arubaRadio{mac: n})
+		}
+	}
+	return b
+}
+
+// MAC gives each radio 16 fakes in a row, in the half of the fakes' range that the mapper, which counts, doesn't reach.
+func (b bssidMapper) MAC(real string) string {
+	r := radioOf(b.radios, real)
+	if r == nil {
+		return b.Mapper.MAC(real)
+	}
+	base := fmt.Sprintf("%012x", r.mac)
+	fake := macNumber(b.Mapper.MAC(macText(base)))
+	n := 0x800000 | (fake&0x7ffff)<<4 | (macNumber(real) - r.mac)
+	return macText(fmt.Sprintf("020000%06x", n))
+}
+
+// macText puts the colons in 12 hex digits.
+func macText(h string) string {
+	return strings.Join([]string{h[0:2], h[2:4], h[4:6], h[6:8], h[8:10], h[10:12]}, ":")
+}
+
 // arubaClient adds a client as an observed device and returns its key.
 func arubaClient(snap *collector.Snapshot, w Walk, k, mac string) string {
 	name := collector.HostName(w.Text(aiClientName + "." + k))
