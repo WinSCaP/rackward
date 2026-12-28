@@ -3,10 +3,10 @@
 package all
 
 import (
-	_ "github.com/Bestbow35/rackward/internal/collector/aruba"        // Aruba Instant over SSH (decision 0170)
+	_ "github.com/Bestbow35/rackward/internal/collector/aruba"        // Aruba Instant over SSH (decision 0175)
 	_ "github.com/Bestbow35/rackward/internal/collector/backupapps"   // Duplicati, Kopia, Backrest, UrBackup (decision 0157)
 	_ "github.com/Bestbow35/rackward/internal/collector/backupfile"   // restic / Borg / Rackward status files (M18)
-	_ "github.com/Bestbow35/rackward/internal/collector/dns"          // Pi-hole, AdGuard Home, Technitium, Kea (M15)
+	_ "github.com/Bestbow35/rackward/internal/collector/dns"          // Pi-hole, AdGuard Home, Technitium, TelltaleDNS, Kea (M15)
 	_ "github.com/Bestbow35/rackward/internal/collector/docker"       // Docker Engine API, Portainer (M14), Komodo, Arcane, Dockhand
 	_ "github.com/Bestbow35/rackward/internal/collector/kubernetes"   // Kubernetes / K3s REST API
 	_ "github.com/Bestbow35/rackward/internal/collector/mikrotik"     // RouterOS v7 REST

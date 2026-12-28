@@ -1,5 +1,5 @@
-// Package aruba reads an Aruba Instant cluster over SSH (decision 0170), for
-// what its SNMP agent doesn't have (decision 0169, collector/snmp): the
+// Package aruba reads an Aruba Instant cluster over SSH (decision 0175), for
+// what its SNMP agent doesn't have (decision 0174, collector/snmp): the
 // configuration and the access points' own logs.
 //
 // Read-only: only the show commands in commands are ever sent, and the guide

@@ -68,7 +68,7 @@ VMWARE-SYSTEM-MIB is missing.
 | `esxi-6.7u3/` | ESXi 6.7 U3 on a mini PC, v3 (SHA/AES), scrubbed recording with health (2026-12-02): 4 VMs, one VMFS volume |
 | `esxi-8.0u3/` | ESXi 8.0 U3 nested under VMware Workstation, v3 (SHA/AES), scrubbed recording with health (2026-12-02): one never-run VM without Tools, a datastore and OSDATA |
 
-### Aruba Instant (decision 0169, `aruba.go`)
+### Aruba Instant (decision 0174, `aruba.go`)
 An agent with a sysObjectID under `…14823.1.2` (apProducts) is an access point. The conductor's agent, which also answers on
 the virtual controller's address, lists the whole cluster in AI-AP-MIB aiAccessPointTable; on the others it is empty.
 

@@ -1,7 +1,7 @@
-# collector/aruba — Aruba Instant over SSH (decision 0170)
+# collector/aruba — Aruba Instant over SSH (decision 0175)
 
 The configuration and the logs of an Aruba Instant 8.x cluster. Its access points, radios and clients come from the `snmp`
-collector (decision 0169). See ../README.md for the collector contract and docs/setup-guide.md §9d for setting up access.
+collector (decision 0174). See ../README.md for the collector contract and docs/setup-guide.md §9d for setting up access.
 
 | Command | Raw file | Gives |
 |---|---|---|

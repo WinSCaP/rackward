@@ -1,10 +1,10 @@
-# 0170 — Aruba Instant's configuration and logs over SSH
+# 0175 — Aruba Instant's configuration and logs over SSH
 Status: accepted
 Date: 2026-12-28
-Amends: 0021 (logs), 0035 (config history); next to 0169 (Aruba Instant over SNMP)
+Amends: 0021 (logs), 0035 (config history); next to 0174 (Aruba Instant over SNMP)
 
 ## Context
-SNMP (0169) gives an Instant cluster's access points, radios and clients, but neither its configuration nor its logs. Instant's
+SNMP (0174) gives an Instant cluster's access points, radios and clients, but neither its configuration nor its logs. Instant's
 REST API is off by default and by reports needs an account that can change things. Its command line answers `show running-config`
 and `show log system` to the View Only account (seen on three AP-515s, 8.13.0.0). It needs a terminal, ends each answer with
 its prompt, and has no paging (Oxidized's recorded session of an AP-515 on 8.10).
