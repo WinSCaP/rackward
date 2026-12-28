@@ -1,6 +1,7 @@
 package snmp
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 
@@ -180,6 +181,19 @@ func instantCluster(snap *collector.Snapshot, aps []*instantAP, me *instantAP, s
 		// What an access point that is down used last isn't what it uses now.
 		if a.status != model.StatusDown && !a.usage.Empty() {
 			snap.Usage = append(snap.Usage, a.usage)
+		}
+	}
+}
+
+// ifTypeRadioMAC is the IANAifType of an Instant radio's interface, one per
+// radio and network ("radio1_ssid_id2").
+const ifTypeRadioMAC = 188
+
+// instantRadios marks the radios' interfaces as wireless.
+func instantRadios(w Walk, rows map[int]*ifRow) {
+	for n, r := range rows {
+		if t, _ := w[fmt.Sprintf("%s.%d", ifType, n)].Number(); t == ifTypeRadioMAC {
+			r.Kind = model.IfWireless
 		}
 	}
 }

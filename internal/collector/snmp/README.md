@@ -80,11 +80,14 @@ the virtual controller's address, lists the whole cluster in AI-AP-MIB aiAccessP
 - **No virtual controller address set?** Then the source is the conductor's own address, and lists the cluster only while that
   access point is the conductor. With the address set, the source follows the role.
 - **A member read directly** gives itself alone (model and version from sysDescr) and merges with its cluster entry by MAC.
+- **MAC table:** not reported. Instant's Q-BRIDGE table holds Wi-Fi clients, on the radio's ifIndex, and the network behind the
+  uplink, mostly on port 0; neither is a device cabled to the access point. Radio interfaces (ifType 188) are wireless. No LLDP-MIB.
 - **Never read:** aiVirtualControllerKey, a secret.
 - **Scrubbing:** access point names → names, serials → serials, MACs in the table index → MACs.
 
 | Fixture | What |
 |---|---|
+| `aruba-instant-8.13/` | Three AP-515s on 8.13.0.0, v3 (SHA/AES), recorded 2026-12-28 with `snmpwalk` at the conductor and scrubbed; what its owner's masking had changed was put back first (`testdata/README.md`) |
 | `synthetic-aruba-instant/` | **SYNTHETIC**, hand-written from AI-AP-MIB: three AP-515s read at the conductor |
 
 ### Aruba Instant: radios and Wi-Fi clients (`aruba_wifi.go`)
@@ -99,9 +102,10 @@ AI-AP-MIB tables are empty.
   which access point (aiWlanTable), and the radio: a radio's BSSIDs count up from its MAC. The access point's address
   in the client's row is only the fallback. A client on neither is a device without an access point, and a warning.
 - **Signal** = the radio's noise floor + the client's signal-to-noise ratio: the MIB has no signal of its own. Without
-  either it is 0, not known. Some versions write the noise floor without its minus.
-- **Rates:** the MIB describes them from the client's side ("transmit rate of client"), so its Tx is our Rx. Not yet
-  checked on a real access point.
+  either it is 0, not known. The noise floor comes without its minus (AP-515, 8.13.0.0).
+- **Rates:** Tx is to the client, Rx from it. The MIB says "transmit rate of client", but on a real cluster (AP-515,
+  8.13.0.0) idle clients have an Rx rate of 1 or 6 Mbps, what their power-save frames go at, and Android and Linux clients far more Tx than
+  Rx bytes.
 - **Scrubbing:** a radio's BSSIDs get fakes that still count up from the radio's, so a scrubbed recording keeps each client
   on its radio.
 - The name of a client can be a person's user name (802.1X). SSID names aren't read.
@@ -109,6 +113,7 @@ AI-AP-MIB tables are empty.
 | Fixture | What |
 |---|---|
 | `synthetic-aruba-instant-wifi/` | **SYNTHETIC**, from AI-AP-MIB: three AP-515s, six radios, four clients |
+| `aruba-instant-8.13/` | The recording above also has the six radios and 26 clients |
 
 ### UPSes and PDUs (M21, decision 0036, `power.go`)
 One probe GET (`upsIdentModel`; on APC agents also `upsBasicIdentModel` and `rPDU2IdentModelNumber.1`); an agent that

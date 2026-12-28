@@ -2,9 +2,8 @@
 # Replace with a scrubbed recording when one exists.
 # The cluster of synthetic-aruba-instant with its Wi-Fi: three AP-515s, radio 0 on 5 GHz and radio 1 on 2.4 GHz,
 # one SSID (a radio's first BSSID is its own MAC) and four clients: phone-01 and laptop-01 on ap-01, tv-01 on ap-02,
-# and one without a name or an address yet on ap-03. The noise floor is a number without its minus, as in the
-# captures of Instant 8 that others published. Channels, power, noise and airtime are those a real cluster of 515s
-# shows in its command line; its SNMP agent was off.
+# and one without a name or an address yet on ap-03. The noise floor is a number without its minus, and channels, power, noise
+# and airtime are in the range a real cluster of 515s on 8.13.0.0 reports.
 .1.3.6.1.2.1.1.1.0 s "AOS-8 (MODEL: 515), Version 8.13.0.0 LSR"
 .1.3.6.1.2.1.1.2.0 o .1.3.6.1.4.1.14823.1.2.107
 .1.3.6.1.2.1.1.5.0 s "iap-cluster-01"
@@ -98,11 +97,11 @@
 .1.3.6.1.4.1.14823.2.3.3.1.2.4.1.7.2.0.0.0.3.2 i 30
 .1.3.6.1.4.1.14823.2.3.3.1.2.4.1.7.2.0.0.0.3.3 i 35
 .1.3.6.1.4.1.14823.2.3.3.1.2.4.1.7.2.0.0.0.3.4 i 20
-.1.3.6.1.4.1.14823.2.3.3.1.2.4.1.11.2.0.0.0.3.1 i 650
+.1.3.6.1.4.1.14823.2.3.3.1.2.4.1.11.2.0.0.0.3.1 i 866
 .1.3.6.1.4.1.14823.2.3.3.1.2.4.1.11.2.0.0.0.3.2 i 72
-.1.3.6.1.4.1.14823.2.3.3.1.2.4.1.11.2.0.0.0.3.3 i 400
-.1.3.6.1.4.1.14823.2.3.3.1.2.4.1.11.2.0.0.0.3.4 i 6
-.1.3.6.1.4.1.14823.2.3.3.1.2.4.1.15.2.0.0.0.3.1 i 866
+.1.3.6.1.4.1.14823.2.3.3.1.2.4.1.11.2.0.0.0.3.3 i 433
+.1.3.6.1.4.1.14823.2.3.3.1.2.4.1.11.2.0.0.0.3.4 i 24
+.1.3.6.1.4.1.14823.2.3.3.1.2.4.1.15.2.0.0.0.3.1 i 6
 .1.3.6.1.4.1.14823.2.3.3.1.2.4.1.15.2.0.0.0.3.2 i 58
-.1.3.6.1.4.1.14823.2.3.3.1.2.4.1.15.2.0.0.0.3.3 i 433
-.1.3.6.1.4.1.14823.2.3.3.1.2.4.1.15.2.0.0.0.3.4 i 24
+.1.3.6.1.4.1.14823.2.3.3.1.2.4.1.15.2.0.0.0.3.3 i 400
+.1.3.6.1.4.1.14823.2.3.3.1.2.4.1.15.2.0.0.0.3.4 i 6

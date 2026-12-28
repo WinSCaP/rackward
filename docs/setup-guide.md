@@ -1974,12 +1974,13 @@ Not for AOS 10, and not for access points run by a mobility controller. They are
 | AI-AP-MIB aiRadioTable | each radio: channel, width, power, airtime in use, number of clients |
 | AI-AP-MIB aiWlanTable, aiClientTable | the Wi-Fi clients: name, IP address, access point, band, channel, signal and rates. When one moves to another access point, Rackward can say so (alert "A device moves to another Wi-Fi access point", §12) |
 | AI-AP-MIB (virtual controller) | the cluster's firmware version, shown on each access point; which one is conductor |
-| The standard tables of §9 | for the access point that answers: its ports with link and speed, and its MAC table. On 8.13.0.0 there is no LLDP-MIB (`No Such Object`), so no neighbours |
+| The standard tables of §9 | for the access point that answers: its ports with link and speed. Its MAC table is left out, because it lists Wi-Fi clients. On 8.13.0.0 there is no LLDP-MIB (`No Such Object`), so no neighbours |
 
 The same MIB also holds the virtual controller's key: Rackward never asks for it.
 
 ### Choose the address
-Over SSH (a read-only login is enough):
+Over SSH, signed in with the **View Only** account (*Configuration → System → Admin → View Only* sets its name and
+password):
 ```
 show summary       # VC IP Address: 0.0.0.0 means none is set; Conductor IP Address
 show aps           # the conductor's address is marked with *
@@ -1992,7 +1993,7 @@ show aps           # the conductor's address is marked with *
   point is conductor.
 
 ### Create read-only access
-SNMP doesn't answer until a user or a community exists. On the conductor's web page, as an admin (a read-only login
+SNMP doesn't answer until a user or a community exists. On the conductor's web page, as an admin (the View Only account
 can't change it; menus of Instant 8.12):
 1. Log in at the address you chose.
 2. 🟨 *Configuration → System → Show advanced options → Monitoring → SNMP*.

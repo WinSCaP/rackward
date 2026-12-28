@@ -544,12 +544,12 @@ var guides = map[string]kindInfo{
 		Guide: Guide{
 			Needs: []string{
 				"Access points on Aruba Instant 8.x (Instant mode, one of them the virtual controller). Not AOS 10, and not access points run by a mobility controller.",
-				"An admin login to the access points' web page, once, to turn SNMP on by adding a user. A read-only login can't.",
+				"An admin login to the access points' web page, once, to turn SNMP on by adding a user. The View Only account can't.",
 				"Two passwords of 8 to 32 characters for the SNMPv3 user: one for authentication, one for privacy.",
 				"The Rackward host must reach UDP 161 on the address you use.",
 			},
 			Steps: []GuideStep{
-				{Text: "Choose the address to read. If a Virtual Controller IP is set, use that. If it's empty or 0.0.0.0, there are two ways. The quick one is the address of the access point that is conductor now: over SSH, show aps marks it with *, and show summary has it as Conductor IP Address. When another access point takes over, you have to change the address in Rackward."},
+				{Text: "Choose the address to read. If a Virtual Controller IP is set, use that. If it's empty or 0.0.0.0, there are two ways. The quick one is the address of the access point that is conductor now: over SSH, signed in with the View Only account (Configuration → System → Admin → View Only), show aps marks it with *, and show summary has it as Conductor IP Address. When another access point takes over, you have to change the address in Rackward."},
 				{Text: "The lasting one (not tried on a real access point yet): log in to the conductor's web page, open Configuration → System → General, set Virtual Controller IP to a free address in the access points' network, and Save. It stays the same whichever access point is conductor."},
 				{Text: "Not tried on a real access point yet: on Configuration → System, click Show advanced options, then open Monitoring → SNMP. Without a user or community here, SNMP doesn't answer."},
 				{Text: "Under Users for SNMPV3, click + and add the name rackward, authentication protocol SHA with its password, and privacy protocol AES with its password (tried on Instant 8.13.0.0; pick DES if the list has no AES). Click OK, then Save."},

@@ -99,6 +99,62 @@ func TestParseArubaInstant(t *testing.T) {
 	}
 }
 
+// A real cluster of three AP-515s (recording, see README.md). What the scrubber
+// took for an address in sysDescr is the version, 8.13.0.0.
+func TestParseArubaInstantRecorded(t *testing.T) {
+	s := load(t, "aruba-instant-8.13")
+	if len(s.Devices) != 3+26 || len(s.Usage) != 3 || len(s.Addresses) != 3+26 || len(s.Warnings) != 0 {
+		t.Fatalf("devices %d, usage %d, addresses %d, warnings %v", len(s.Devices), len(s.Usage), len(s.Addresses), s.Warnings)
+	}
+	for _, d := range s.Devices {
+		if d.Kind == model.KindClient { // TestParseArubaWiFiRecorded
+			continue
+		}
+		if d.Kind != model.KindAP || d.Name == "" || d.Vendor != "Aruba" || d.Model != "515" || !strings.HasPrefix(d.Serial, "SN-FAKE-") ||
+			d.OSVersion != "10.250.0.5" || d.MgmtIP == "" || len(d.MACs) != 1 || d.Status != model.StatusUp {
+			t.Errorf("device: %+v", d)
+		}
+	}
+	for _, u := range s.Usage {
+		if u.CPUPct == nil || *u.CPUPct > 2 || u.MemTotal != 965255168 || u.MemUsed == nil || *u.MemUsed < 480e6 || *u.MemUsed > 510e6 ||
+			u.UptimeS < 24*86400 || u.UptimeS > 35*86400 {
+			t.Errorf("usage: %+v", u)
+		}
+	}
+	if e := iface(t, s, "eth0"); e.DeviceKey != deviceNamed(t, s, "dev-01").Key || e.SpeedMbps != 1000 {
+		t.Errorf("eth0: %+v", e)
+	}
+	// Its MAC table is of Wi-Fi clients, not cables.
+	radios := 0
+	for _, i := range s.Interfaces {
+		if i.Kind == model.IfWireless && !strings.HasPrefix(i.DeviceKey, "client:") {
+			radios++
+		}
+		if strings.HasPrefix(i.Name, "BridgePort") {
+			t.Errorf("made-up port %+v", i)
+		}
+	}
+	if radios != 4 || len(s.FDB) != 0 {
+		t.Errorf("%d radio interfaces, MAC table %+v", radios, s.FDB)
+	}
+}
+
+// MACs on the uplink would read as devices cabled to the access point.
+func TestArubaInstantNoMACTable(t *testing.T) {
+	s := instantWalk(t, func(w Walk, _ collector.Raw) {
+		w[dot1qTpFdbPort+".20.2.0.0.0.32.1"] = Value{Type: 'i', Int: 1}
+		w[dot1qTpFdbPort+".20.2.0.0.0.32.2"] = Value{Type: 'i', Int: 70}
+	})
+	if len(s.FDB) != 0 {
+		t.Errorf("MAC table: %+v", s.FDB)
+	}
+	for _, i := range s.Interfaces {
+		if strings.HasPrefix(i.Name, "BridgePort") {
+			t.Errorf("made-up port %+v", i)
+		}
+	}
+}
+
 func TestArubaInstantDown(t *testing.T) {
 	s := instantWalk(t, func(w Walk, _ collector.Raw) {
 		w[aiAPStatus+".2.0.0.0.49.3"] = Value{Type: 'i', Int: 2}
@@ -212,7 +268,7 @@ func TestArubaVersion(t *testing.T) {
 		"8.6.0.4-8.6.0.4":         "8.6.0.4",
 		"6.4.4.8-4.2.4.16_67507":  "6.4.4.8-4.2.4.16_67507", // two different numbers: keep both
 		"8.6.0.4-8.6.0.40_123456": "8.6.0.4-8.6.0.40_123456",
-		"8.13.0.0 LSR":            "8.13.0.0",
+		"8.13.0.0-8.13.0.0 LSR":   "8.13.0.0",
 	} {
 		w := Walk{aiVirtualControllerVersion: {Type: 's', Bytes: []byte(in)}}
 		if got := arubaVersion(w, ""); got != want {

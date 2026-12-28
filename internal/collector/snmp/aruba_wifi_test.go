@@ -147,8 +147,8 @@ func TestParseArubaWiFi(t *testing.T) {
 		clients   []client
 	}{
 		"ap:02:00:00:00:31:01": {100, 11, []client{
-			{"02:00:00:00:03:01", model.Band5, 100, -53, -95, 866, 650},
-			{"02:00:00:00:03:02", model.Band24, 11, -67, -97, 58, 72}}},
+			{"02:00:00:00:03:01", model.Band5, 100, -53, -95, 866, 6},
+			{"02:00:00:00:03:02", model.Band24, 11, -67, -97, 72, 58}}},
 		"ap:02:00:00:00:31:02": {116, 1, []client{{"02:00:00:00:03:03", model.Band5, 116, -59, -94, 433, 400}}},
 		"ap:02:00:00:00:31:03": {100, 11, []client{{"02:00:00:00:03:04", model.Band24, 11, -78, -98, 24, 6}}},
 	} {
@@ -177,6 +177,59 @@ func TestParseArubaWiFi(t *testing.T) {
 	}
 	if d := deviceNamed(t, s, "phone-01"); d.Kind != model.KindClient || !d.Observed || d.MgmtIP != "10.0.0.31" {
 		t.Errorf("phone-01: %+v", d)
+	}
+}
+
+// The real cluster (recording, see README.md): all 26 clients are on the access point their row names, and on a radio, as
+// many as that radio says it has.
+func TestParseArubaWiFiRecorded(t *testing.T) {
+	const fixture = "aruba-instant-8.13"
+	s := load(t, fixture)
+	raw, err := collector.ReadRaw("../../../testdata/snmp/" + fixture)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w, err := ParseWalk(raw[WalkFile])
+	if err != nil {
+		t.Fatal(err)
+	}
+	ip := map[string]string{}
+	for _, d := range s.Devices {
+		ip[d.Key] = d.MgmtIP
+	}
+	if len(s.WiFi) != 3 {
+		t.Fatalf("access points = %d", len(s.WiFi))
+	}
+	total := 0
+	for _, ap := range s.WiFi {
+		if len(ap.Radios) != 2 {
+			t.Fatalf("%s radios: %+v", ap.DeviceKey, ap.Radios)
+		}
+		on := map[string]int{}
+		for _, c := range ap.Clients {
+			total++
+			on[c.Band]++
+			if row := w[aiClientAPIP+"."+macArcs(c.MAC)].Str; row == "" || row != ip[ap.DeviceKey] {
+				t.Errorf("client %s is on %s, its row says %q", c.MAC, ip[ap.DeviceKey], row)
+			}
+			if c.SignalDBm > -30 || c.SignalDBm < -90 || c.NoiseDBm == nil || c.TxMbps == 0 || c.RxMbps == 0 {
+				t.Errorf("client %+v", c)
+			}
+		}
+		for i, want := range []struct {
+			band         string
+			width        int
+			power, limit float64
+		}{{model.Band5, 80, 18, 10}, {model.Band24, 20, 9, 30}} {
+			r := ap.Radios[i]
+			if r.Band != want.band || r.WidthMHz != want.width || r.TxPowerDBm == nil || *r.TxPowerDBm != want.power ||
+				r.UtilPct == nil || *r.UtilPct > want.limit || r.Clients != on[r.Band] {
+				t.Errorf("%s radio: %+v, clients found %v", ap.DeviceKey, r, on)
+			}
+		}
+	}
+	if total != 26 {
+		t.Errorf("clients = %d, want 26", total)
 	}
 }
 

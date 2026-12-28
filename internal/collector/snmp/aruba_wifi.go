@@ -111,11 +111,12 @@ func arubaWiFi(snap *collector.Snapshot, w Walk) {
 		}
 		aps[ap] = true
 		c := model.WiFiClient{DeviceKey: key, MAC: mac}
-		// The MIB counts from the client's side: what it transmits, the access point receives.
-		if n, ok := w[aiClientRxRate+"."+k].Number(); ok && n > 0 {
+		// The MIB calls these the client's, but Tx is what the access point sends: on a real cluster an idle client's
+		// Rx rate is the lowest there is (1 or 6 Mbps, its power-save frames), and Android and Linux clients have far more Tx than Rx bytes.
+		if n, ok := w[aiClientTxRate+"."+k].Number(); ok && n > 0 {
 			c.TxMbps = float64(n)
 		}
-		if n, ok := w[aiClientTxRate+"."+k].Number(); ok && n > 0 {
+		if n, ok := w[aiClientRxRate+"."+k].Number(); ok && n > 0 {
 			c.RxMbps = float64(n)
 		}
 		if r := radioOf(radios[ap], bssid); r != nil {
