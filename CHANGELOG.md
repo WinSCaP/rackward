@@ -13,6 +13,8 @@ source carries; set it to the new number with the release's section.
 - **Wi-Fi of Aruba Instant.** The same source shows each access point's radios (channel, power, airtime in use) and the clients on them with their signal, and says when one moves to another access point.
   Checked against the same read-out, except for the moving.
 - **Aruba Instant has its own form and step-by-step guide** under Sources → Network (setup guide §9c), with a v3 user or a read-only community. Written from Aruba's documentation.
+- **Aruba Instant's configuration and logs, over SSH.** A second source, *Aruba Instant (SSH)*, signs in with the access points' View Only account. Every version of the cluster's configuration
+  is kept and compared on the Configs page, with its secrets masked, and each access point's own log shows in Logs (setup guide §9d). Not tried on a real cluster yet.
 
 ## v1.28.0 — 2026-12-28
 
