@@ -186,6 +186,10 @@ var rules = []rule{
 	{"", re(`(?i)\blogin failure for user (\S+) from (\S+?)(?: via (\S+))?$`), func(m []string) Class {
 		return loginClass(m[3], m[1], m[2], false)
 	}},
+	// Aruba Instant doesn't say from where.
+	{"", re(`^User: (\S+) login by (\S+) (successfully|failed)`), func(m []string) Class {
+		return loginClass(m[2], m[1], "", m[3] == "successfully")
+	}},
 	{"", re(`(?i)\buser (\S+) logged out from (\S+?)(?: via (\S+))?$`), func(m []string) Class {
 		c := loginClass(m[3], m[1], m[2], true)
 		c.Action, c.Severity = "logout", model.SevInfo
