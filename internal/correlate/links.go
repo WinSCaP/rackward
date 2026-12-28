@@ -349,17 +349,35 @@ func (s *state) resolvePort(id string, n model.Neighbor) string {
 	return ""
 }
 
+// logical: the port is a VLAN or a bridge, which no cable plugs into.
+func (s *state) logical(id, port string) bool {
+	p := s.port(id, port)
+	return p != nil && (p.Kind == model.IfVLAN || p.Kind == model.IfBridge)
+}
+
 // pairLLDP turns observations into links: a pair of observations from both
 // ends that agree on ports → 100; anything left → 80.
 func (s *state) pairLLDP(all []obs) []cand {
-	// Dedupe (same reporter port → same neighbour).
-	seen := map[string]bool{}
+	// Dedupe (same reporter port → same neighbour). RouterOS announces itself
+	// once per VLAN and once for the port, all over one cable: the port wins.
+	onPort := map[string]bool{} // reporter → neighbour seen on a real port
+	for _, o := range all {
+		if !s.logical(o.dev, o.port) {
+			onPort[o.dev+"|"+o.rdev] = true
+		}
+	}
+	seen := map[string]int{}
 	var list []obs
 	for _, o := range all {
+		if s.logical(o.dev, o.port) && onPort[o.dev+"|"+o.rdev] {
+			continue
+		}
 		k := o.dev + "|" + o.port + "|" + o.rdev
-		if !seen[k] {
-			seen[k] = true
+		if i, ok := seen[k]; !ok {
+			seen[k] = len(list)
 			list = append(list, o)
+		} else if s.logical(o.rdev, list[i].rport) && o.rport != "" && !s.logical(o.rdev, o.rport) {
+			list[i] = o
 		}
 	}
 	used := make([]bool, len(list))

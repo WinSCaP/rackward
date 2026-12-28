@@ -20,6 +20,10 @@ code. Access setup: `docs/setup-guide.md` §9. Fixtures: `testdata/snmp/`.
   - MikroTik SwitchOS: IF-MIB names are user labels, so ports are `Port<ifIndex>` (like the swos
     collector), the text is the label, and model/version come from sysDescr.
   - MikroTik: serial and version from MIKROTIK-MIB, SFP cages from its optical table.
+  - Aruba Instant: the access point's own MAC table is left out. It holds Wi-Fi clients and the network behind the
+    uplink, on a bridge port without an ifIndex (LibreNMS's 8.4 capture), so it would make cables that don't
+    exist. The cable to the switch comes from LLDP: the switch's, and the agent's own if it serves LLDP-MIB
+    (**not confirmed** on a real access point; a cluster's agent could only report the conductor's cable).
   - VMware ESXi: the host, its VMs as guests and its datastores ("VMware ESXi" below).
 - Logical interfaces (`stack.go`, any vendor): an LLDP local port, bridge port or LAG member that is a logical
   interface (a Junos unit `ge-0/0/1.0`, a VLAN sub-interface) stands for the port under it: from IF-MIB
@@ -34,6 +38,7 @@ code. Access setup: `docs/setup-guide.md` §9. Fixtures: `testdata/snmp/`.
 |---|---|
 | `swos-2.18/` | CRS317-1G-16S+ on SwitchOS 2.18, v2c, scrubbed recording (2026-11-22). IF-MIB, BRIDGE-MIB, MikroTik OIDs |
 | `ex2200c-12.3-01/`, `-02/` | Two Juniper EX2200-C on Junos 12.3R12-S21, v2c, scrubbed recordings (2026-12-07). IF-MIB with ifStackTable, BRIDGE-MIB, LLDP, LAG |
+| `synthetic-ap-switch/` | **SYNTHETIC**, from the MIBs: Six-port switch with three Aruba Instant access points (the `synthetic-aruba-instant` cluster) in its LLDP table, each with another form of port ID |
 | `synthetic-lldp/` | **SYNTHETIC**, hand-written from the MIBs: LLDP-MIB, Q-BRIDGE, ENTITY, LAG MIB, ipAddrTable |
 
 ### VMware ESXi (decision 0051, `esxi.go`)
