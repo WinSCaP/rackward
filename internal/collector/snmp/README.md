@@ -87,6 +87,29 @@ the virtual controller's address, lists the whole cluster in AI-AP-MIB aiAccessP
 |---|---|
 | `synthetic-aruba-instant/` | **SYNTHETIC**, hand-written from AI-AP-MIB: three AP-515s read at the conductor |
 
+### Aruba Instant: radios and Wi-Fi clients (`aruba_wifi.go`)
+From the agent of the access point that runs the virtual controller, for the whole cluster; on the others these
+AI-AP-MIB tables are empty.
+
+- **Radios** (aiRadioTable): channel, width, transmit power, airtime in use (64 s average), number of clients. The width
+  is the channel's suffix: none 20, `+` / `-` 40, `E` 80, `S` 160 MHz. Instant 6 writes the channel as a number, without a
+  width that can be trusted. A radio that is down is left out, and so is a third one: it can be 6 GHz, whose channel
+  numbers look like the others'.
+- **Clients** (aiClientTable) are observed devices (`client:<mac>`, name as announced). The BSSID a client is on says
+  which access point (aiWlanTable), and the radio: a radio's BSSIDs count up from its MAC. The access point's address
+  in the client's row is only the fallback. A client on neither is a device without an access point, and a warning.
+- **Signal** = the radio's noise floor + the client's signal-to-noise ratio: the MIB has no signal of its own. Without
+  either it is 0, not known. Some versions write the noise floor without its minus.
+- **Rates:** the MIB describes them from the client's side ("transmit rate of client"), so its Tx is our Rx. Not yet
+  checked on a real access point.
+- **Scrubbing:** a radio's BSSIDs get fakes that still count up from the radio's, so a scrubbed recording keeps each client
+  on its radio.
+- The name of a client can be a person's user name (802.1X). SSID names aren't read.
+
+| Fixture | What |
+|---|---|
+| `synthetic-aruba-instant-wifi/` | **SYNTHETIC**, from AI-AP-MIB: three AP-515s, six radios, four clients |
+
 ### UPSes and PDUs (M21, decision 0036, `power.go`)
 One probe GET (`upsIdentModel`; on APC agents also `upsBasicIdentModel` and `rPDU2IdentModelNumber.1`); an agent that
 answers is read further with GETs of its scalars and walks of its outlet columns. APC PowerNet UPS (`upsBasic`,

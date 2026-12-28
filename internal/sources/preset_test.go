@@ -100,11 +100,11 @@ func TestArubaInstantIsAnSNMPSource(t *testing.T) {
 	ctx := context.Background()
 	c, _ := newCat(t, nil)
 	v3 := Input{Name: "aruba-01", Kind: "aruba_iap",
-		Fields:  map[string]any{"target": "10.0.0.30", "version": "v3", "username": "rackward", "auth_protocol": "SHA", "priv_protocol": "DES"},
+		Fields:  map[string]any{"target": "10.0.0.30", "version": "v3", "username": "rackward", "auth_protocol": "SHA", "priv_protocol": "AES"},
 		Secrets: map[string]*string{"auth_password": s("auth-password-1"), "priv_password": s("priv-password-1")}}
 	// The form's defaults stay filled in when a community is used instead.
 	v2c := Input{Name: "aruba-02", Kind: "aruba_iap",
-		Fields:  map[string]any{"target": "10.0.0.31", "version": "v2c", "username": "rackward", "auth_protocol": "SHA", "priv_protocol": "DES"},
+		Fields:  map[string]any{"target": "10.0.0.31", "version": "v2c", "username": "rackward", "auth_protocol": "SHA", "priv_protocol": "AES"},
 		Secrets: map[string]*string{"community": s("a-long-random-string")}}
 	for _, in := range []Input{v3, v2c} {
 		if err := c.Add(ctx, in); err != nil {

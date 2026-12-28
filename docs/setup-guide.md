@@ -106,7 +106,7 @@ proving it works *and* that it really is read-only, and adding it to the config.
 | LLDP-MIB, Q-BRIDGE (§9) | lldpd on Debian 13 through net-snmp, for LLDP-MIB | ✅ LLDP-MIB: a neighbour with its name and ports (2026-12-28). ⚠️ Q-BRIDGE: written from the MIB (synthetic fixture); no lab device serves it |
 | VMware ESXi over SNMP (§9b) | ESXi 6.7 U3 (mini PC, 4 VMs), ESXi 8.0 U3 (nested under VMware Workstation, 1 VM) | ✅ every step in §9b: v3 user by `esxcli`, VMs with MACs and port groups, hardware, datastores and OSDATA with sizes matching `esxcli storage filesystem list`, a SET ignored (8.0), firewall limited to one address (8.0) (2026-12-02). VMs on the map behind a switch port: not checked (no switch read in that network) |
 | Junos EX over SNMP (§9) | 2× EX2200-C-12P-2G, Junos 12.3R12, non-ELS (v2c), reported by a contributor | ⚠️ two switches shown as two devices, four cables as four links (two LAG members under `ae0`) with the name rule (2026-12-03). The ifStackTable path and the chassis-ID veto (decision 0058) are not yet checked on a live Junos switch |
-| Aruba Instant over SNMP (§9c) | 3 × Aruba 515, Instant 8.13.0.0 (a user's), for `show aps` and `show summary` only | ⚠️ SNMP itself is written from Aruba's documentation and MIB (synthetic fixture): it was off on that cluster, so no SNMP answer has been seen yet |
+| Aruba Instant over SNMP (§9c) | 3 × Aruba 515, Instant 8.13.0.0 (a user's), read at the conductor | ⚠️ v3 with SHA and AES answers, and lists the names of all three access points (2026-12-28). The rest is written from Aruba's documentation and MIB (synthetic fixtures) |
 | Devices and cables added by hand, suggestions (§9a) | dev lab | ✅ a suggested port accepted, a dumb switch added and cabled in the UI (2026-11-22) |
 | Unraid (§6a) | — | ⚠️ written from the Unraid API's GraphQL schema (synthetic fixtures); no Unraid server in the lab |
 | Synology (§6b) | — | ⚠️ written from DSM 7 Web API answers recorded by py-synologydsm-api (synthetic fixtures); no Synology in the lab |
@@ -1959,9 +1959,9 @@ ESXi uses, with v3, `SHA` and `AES` already set, and its guide is this section's
 
 ## 9c. Aruba Instant (over SNMP)
 
-> ⚠️ Written from Aruba's documentation (Instant 8.5 to 8.12). Of three Aruba 515s on Instant 8.13.0.0, only the `show`
-> commands without a mark here were tried: SNMP was off there. The steps marked 🟨 aren't confirmed on a real access
-> point yet. Verify them and update the table at the top.
+> ⚠️ Written from Aruba's documentation (Instant 8.5 to 8.12). On three Aruba 515s with Instant 8.13.0.0, a v3 user with
+> SHA and AES works and all three access points are listed (2026-12-28). The steps marked 🟨 aren't confirmed on a real
+> access point yet. Verify them and update the table at the top.
 
 For access points in **Instant** mode (Instant 8.x), where one of them, the conductor, runs the virtual controller.
 Not for AOS 10, and not for access points run by a mobility controller. They are an ordinary SNMP source (§9).
@@ -1971,6 +1971,8 @@ Not for AOS 10, and not for access points run by a mobility controller. They are
 | MIB | Gives |
 |---|---|
 | AI-AP-MIB aiAccessPointTable | every access point: name, model, serial, IP address, MAC, CPU, memory, uptime, up or down |
+| AI-AP-MIB aiRadioTable | each radio: channel, width, power, airtime in use, number of clients |
+| AI-AP-MIB aiWlanTable, aiClientTable | the Wi-Fi clients: name, IP address, access point, band, channel, signal and rates. When one moves to another access point, Rackward can say so (alert "A device moves to another Wi-Fi access point", §12) |
 | AI-AP-MIB (virtual controller) | the cluster's firmware version, shown on each access point; which one is conductor |
 | The standard tables of §9 | for the access point that answers: its ports with link and speed, and LLDP neighbours when it serves them. Which of these a 515 serves isn't known yet |
 
@@ -1994,9 +1996,9 @@ SNMP doesn't answer until a user or a community exists. On the conductor's web p
 can't change it; menus of Instant 8.12):
 1. Log in at the address you chose.
 2. 🟨 *Configuration → System → Show advanced options → Monitoring → SNMP*.
-3. 🟨 Under **Users for SNMPV3**, click **+**: name `rackward`, authentication protocol **SHA** and its password,
-   privacy protocol **DES** and its password (8 to 32 characters each). **OK**, then **Save**. DES is the only privacy
-   protocol Instant's guide lists; pick AES if the list offers it.
+3. Under **Users for SNMPV3**, click **+**: name `rackward`, authentication protocol **SHA** and its password,
+   privacy protocol **AES** and its password (8 to 32 characters each). **OK**, then **Save**. Aruba's older guides list
+   only DES: pick that if the list has no AES.
 4. 🟨 Only if v3 doesn't work: under **Community Strings for SNMPV1 and SNMPV2**, click **+** and add a long random
    string, then **OK** and **Save**. It travels in clear text, so keep SNMP on a management network.
 5. 🟨 Remove a community you don't use, such as `public`: anyone who knows it can read the access points.
@@ -2021,12 +2023,12 @@ System → SNMP*. In older Instant versions the same settings are under *System 
 Copy the passwords to `RACKWARD_SNMP_AUTH` and `RACKWARD_SNMP_PRIV`.
 
 ### Verify
-🟨 From the Rackward host (`10.0.0.30` is the address you chose):
+From the Rackward host (`10.0.0.30` is the address you chose; the second command is confirmed on 8.13.0.0):
 ```sh
 # what it says it is
-snmpget  -v3 -l authPriv -u rackward -a SHA -A "$RACKWARD_SNMP_AUTH" -x DES -X "$RACKWARD_SNMP_PRIV" 10.0.0.30 1.3.6.1.2.1.1.1.0
+snmpget  -v3 -l authPriv -u rackward -a SHA -A "$RACKWARD_SNMP_AUTH" -x AES -X "$RACKWARD_SNMP_PRIV" 10.0.0.30 1.3.6.1.2.1.1.1.0
 # the names of the access points: all of them should be listed (AI-AP-MIB)
-snmpwalk -v3 -l authPriv -u rackward -a SHA -A "$RACKWARD_SNMP_AUTH" -x DES -X "$RACKWARD_SNMP_PRIV" 10.0.0.30 1.3.6.1.4.1.14823.2.3.3.1.2.1.1.2
+snmpwalk -v3 -l authPriv -u rackward -a SHA -A "$RACKWARD_SNMP_AUTH" -x AES -X "$RACKWARD_SNMP_PRIV" 10.0.0.30 1.3.6.1.4.1.14823.2.3.3.1.2.1.1.2
 # what Rackward makes of it
 rackward probe aruba-01
 ```
@@ -2036,7 +2038,7 @@ Rackward sends GET requests only.
 ### Config
 
 **In the app (easiest):** Sources → **Aruba Instant** → fill in the same values, **Test**, **Save**. Its form has v3,
-`SHA` and `DES` already set, and its guide is this section's steps. **Or** in `config.yaml`:
+`SHA` and `AES` already set, and its guide is this section's steps. **Or** in `config.yaml`:
 ```yaml
 collectors:
   snmp:
@@ -2047,14 +2049,19 @@ collectors:
       username: rackward
       auth_protocol: SHA
       auth_password: ${RACKWARD_SNMP_AUTH}
-      priv_protocol: DES
+      priv_protocol: AES
       priv_password: ${RACKWARD_SNMP_PRIV}
 ```
 With a community instead: `version: v2c` and `community: ${RACKWARD_SNMP_COMMUNITY}`, without the v3 lines.
 
 ### Notes
 - **Only the conductor has the list.** Read at its own address, another access point gives only itself: model, firmware
-  and ports, without serial, CPU, memory or uptime. If the others stop being updated, check which one is conductor.
+  and ports, without serial, CPU, memory, uptime or Wi-Fi clients. If the others stop being updated, check which one is conductor.
+- `Unknown user name`: the access point that answered doesn't have that v3 user. Check the name, that you clicked **Save**
+  after **OK**, and the address.
+- **Wi-Fi:** radios that are down and a third radio (it can be 6 GHz) are left out, and SSID names aren't read. The signal is
+  worked out from the radio's noise floor and the client's signal-to-noise ratio. On a network with a login per person
+  (802.1X), a client's name can be that person's user name.
 - A member added as a source of its own is joined with its entry from the cluster by MAC, so it doesn't show twice.
 - The ports of the other access points aren't read. For their cables, add the switch or router they are plugged
   into, with LLDP on (RouterOS: §4): it names the access point on each port.

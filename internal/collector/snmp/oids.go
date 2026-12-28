@@ -1,5 +1,7 @@
 package snmp
 
+import "slices"
+
 // OIDs read, by MIB. Only these subtrees are walked (each one column or a
 // few scalars), so a read is a few dozen small requests; the scrubber keeps
 // nothing else either.
@@ -155,7 +157,7 @@ var vendorRoots = map[string][]string{
 	vmwareEnterprise: {vmwProdName, vmwProdVersion, vmwProdBuild, vmwProdUpdate,
 		vmwVmDisplayName, vmwVmGuestOS, vmwVmState,
 		vmwVmNetName, vmwVmNetNetwork, vmwVmNetConnected, vmwVmMAC},
-	arubaAPProducts: append([]string{aiVirtualControllerVersion, aiMasterIPAddress, aiConductorIPAddress}, arubaAPColumns...),
+	arubaAPProducts: slices.Concat([]string{aiVirtualControllerVersion, aiMasterIPAddress, aiConductorIPAddress}, arubaAPColumns, arubaWiFiRoots),
 }
 
 // vendorHealthRoots are read like vendorRoots, but only when health is due
