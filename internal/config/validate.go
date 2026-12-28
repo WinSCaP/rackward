@@ -441,6 +441,13 @@ func (c *Config) validateCollectors(v *validator) {
 			v.required(p+".token", x.Token)
 		}
 	}
+	for i, x := range c.Collectors.TelltaleDNS {
+		p := fmt.Sprintf("collectors.telltaledns[%d]", i)
+		checkHTTP(p, x.Common)
+		if x.Enabled {
+			v.required(p+".token", x.Token)
+		}
+	}
 	for i, x := range c.Collectors.Kea {
 		p := fmt.Sprintf("collectors.kea[%d]", i)
 		checkHTTP(p, x.Common)
@@ -527,6 +534,23 @@ func (c *Config) validateCollectors(v *validator) {
 			v.required(p+".password", x.Password)
 		}
 	}
+	for i, x := range c.Collectors.ArubaSSH {
+		p := fmt.Sprintf("collectors.aruba_ssh[%d]", i)
+		checkName(p, x.Name)
+		if !x.Enabled {
+			continue
+		}
+		v.required(p+".target", x.Target)
+		v.required(p+".username", x.Username)
+		v.required(p+".password", x.Password)
+		// Not required here: without one the source says which key it was shown.
+		if x.HostKey != "" && !strings.Contains(x.HostKey, "ssh-") && !strings.Contains(x.HostKey, "ecdsa-") {
+			v.bad(p+".host_key", `must be the access point's public key, e.g. "ssh-ed25519 AAAA…"`)
+		}
+		if x.Insecure {
+			v.warn(p+".insecure", "SSH host key verification is disabled")
+		}
+	}
 	for i, x := range c.Collectors.SNMP {
 		p := fmt.Sprintf("collectors.snmp[%d]", i)
 		checkName(p, x.Name)
@@ -562,7 +586,7 @@ func (c *Config) validateCollectors(v *validator) {
 }
 
 // Event kinds a rule can match (decision 0013). Problem kinds open an
-// incident that gets a recovery message; notice kinds are one-off messages.
+// incident that gets a recovery message; notice kinds are told at once (health_warning also when it is over, 0173).
 var (
 	AlertProblemKinds = []string{"service_down", "guest_stopped", "device_down", "device_gone", "link_down",
 		"media_stage_down", "media_request_stuck", "health_degraded", "ups_on_battery", "ups_low_battery"}
@@ -605,6 +629,9 @@ func (c *Config) validateAlerts(v *validator) {
 		}
 		if r.Cooldown != nil && *r.Cooldown < 0 {
 			v.bad(p+".cooldown", "must not be negative")
+		}
+		if r.Remind != 0 && (r.Remind < time.Hour || r.Remind > 30*24*time.Hour) {
+			v.bad(p+".remind", "must be 1h to 720h (30 days), or 0 for no reminders")
 		}
 		matchable := 0
 		if len(r.Match.Kind) == 0 {

@@ -9,7 +9,7 @@ import (
 	"github.com/Bestbow35/rackward/internal/model"
 )
 
-// Aruba Instant (decision 0169). The access points of a cluster elect one of
+// Aruba Instant (decision 0174). The access points of a cluster elect one of
 // them (the conductor) to run the virtual controller. Its agent lists every
 // access point in AI-AP-MIB aiAccessPointTable, so one source gives the whole
 // cluster. On the other access points that table is empty: read directly, such

@@ -90,7 +90,7 @@ func Parse(name string, raw collector.Raw) (*collector.Snapshot, error) {
 
 	fdb, extra := macTable(w, bridge, byIndex)
 	if q.instant {
-		fdb, extra = nil, nil // Wi-Fi clients and what is behind the uplink: no cables (decision 0169)
+		fdb, extra = nil, nil // Wi-Fi clients and what is behind the uplink: no cables (decision 0174)
 	}
 	if q.esxi { // a hypervisor; its vSwitches serve no BRIDGE-MIB anyway
 		dev.Kind = model.KindServer
@@ -158,6 +158,9 @@ func Parse(name string, raw collector.Raw) (*collector.Snapshot, error) {
 		snap.Addresses = append(snap.Addresses, a)
 	}
 	instantCluster(snap, aps, me, dev)
+	if q.instant {
+		arubaWiFi(snap, w)
+	}
 	if len(rows) == 0 {
 		snap.Warnf("no IF-MIB interfaces: the agent's view may exclude ifTable")
 	}

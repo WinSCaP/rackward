@@ -134,6 +134,35 @@ var specs = []KindSpec{
 				Options: []string{"", "AES", "AES192", "AES256", "AES192C", "AES256C", "DES"}},
 			{Name: "priv_password", Label: "Privacy password (v3)", Type: "password", Secret: true},
 		}},
+	// An Aruba Instant AP is read by the snmp collector too: a preset (decision 0060) with what Instant offers.
+	{Kind: "aruba_iap", As: "snmp", Label: "Aruba Instant",
+		Help: "Aruba Instant access points (Instant 8.x), read over SNMP (setup guide §9c). Rackward sends GET requests only.",
+		Fields: []Field{
+			{Name: "target", Label: "Address", Type: "text", Required: true, Placeholder: "10.0.0.30",
+				Help: "The virtual controller's IP address or, if none is set, that of the access point that is conductor."},
+			{Name: "version", Label: "Version", Type: "select", Options: []string{"v3", "v2c"}, Default: "v3"},
+			{Name: "username", Label: "User (v3)", Type: "text", Default: "rackward",
+				Help: "The name under Users for SNMPV3."},
+			{Name: "auth_protocol", Label: "Authentication (v3)", Type: "select", Options: []string{"SHA", "MD5"}, Default: "SHA"},
+			{Name: "auth_password", Label: "Authentication password (v3)", Type: "password", Secret: true},
+			{Name: "priv_protocol", Label: "Privacy (v3)", Type: "select", Options: []string{"AES", "DES"}, Default: "AES",
+				Help: "AES if your access point offers it (Instant 8.13 does), else DES."},
+			{Name: "priv_password", Label: "Privacy password (v3)", Type: "password", Secret: true},
+			{Name: "community", Label: "Community (v2c)", Type: "password", Secret: true},
+		}},
+	{Kind: "aruba_ssh", Label: "Aruba Instant (SSH)",
+		Help: "The configuration and logs of Aruba Instant access points, over SSH with their View Only account (setup guide §9d). Add it next to Aruba Instant, which reads the rest over SNMP.",
+		Fields: []Field{
+			{Name: "target", Label: "Address", Type: "text", Required: true, Placeholder: "10.0.0.30 (or 10.0.0.30:22)",
+				Help: "The virtual controller's IP address or, if none is set, that of the access point that is conductor."},
+			{Name: "username", Label: "Username", Type: "text", Required: true, Placeholder: "view-only",
+				Help: "The View Only account: Configuration → System → Admin → View Only. Not the admin account."},
+			{Name: "password", Label: "Password", Type: "password", Secret: true, Required: true},
+			{Name: "host_key", Label: "Host key", Type: "text", Placeholder: "ssh-ed25519 AAAA…",
+				Help: "The access points' public keys, separated by commas. Leave it empty and press Test to see the key of this address."},
+			{Name: "insecure", Label: "Don't check the host key", Type: "bool",
+				Help: "Only on a network you trust: the password then goes to whatever answers at the address (logged as a warning)."},
+		}},
 	{Kind: "openwrt", Label: "OpenWrt",
 		Help: "An OpenWrt router over ubus (LuCI's /ubus), as an rpcd login with a read-only ACL (setup guide §5a): interfaces, VLANs, WAN, ARP, DHCP leases, port forwards, WireGuard peers.",
 		Fields: []Field{
@@ -195,6 +224,13 @@ var specs = []KindSpec{
 		Help: "A Technitium DNS Server, with the API token of a user that can only view (setup guide §5d): zones, forwarders, blocking, DHCP scopes and leases. GET only.",
 		Fields: []Field{
 			{Name: "url", Label: "Address", Type: "text", Required: true, Placeholder: "http://10.0.0.7:5380"},
+			{Name: "token", Label: "API token", Type: "password", Secret: true, Required: true},
+			insecureField,
+		}},
+	{Kind: "telltaledns", Label: "TelltaleDNS",
+		Help: "A TelltaleDNS node, with an API token of scope read (setup guide §5d): local names, upstreams, blocking, and the names it knows your devices by. GET only.",
+		Fields: []Field{
+			{Name: "url", Label: "Address", Type: "text", Required: true, Placeholder: "http://10.0.0.9:8053"},
 			{Name: "token", Label: "API token", Type: "password", Secret: true, Required: true},
 			insecureField,
 		}},
@@ -284,7 +320,7 @@ var specs = []KindSpec{
 			insecureField,
 		}},
 	{Kind: "caddy", Label: "Caddy",
-		Help: "A Caddy reverse proxy, read through a read-only window on its admin API (GET /config only, with a password; setup guide §11b). Its certificates are read on its HTTPS port.",
+		Help: "A Caddy reverse proxy, read through a read-only window on its admin API (GET /config/apps/http only, with a password; setup guide §11b). Its certificates are read on its HTTPS port.",
 		Fields: []Field{
 			{Name: "url", Label: "Address of the read-only window", Type: "text", Required: true, Placeholder: "http://10.0.0.30:2020"},
 			{Name: "username", Label: "Username", Type: "text", Default: "rackward"},
@@ -597,6 +633,7 @@ func (c *Catalog) configEntries() []struct {
 	add("docker", cc.Docker)
 	add("kubernetes", cc.Kubernetes)
 	add("snmp", cc.SNMP)
+	add("aruba_ssh", cc.ArubaSSH)
 	add("caddy", cc.Caddy)
 	add("npm", cc.NPM)
 	add("traefik", cc.Traefik)
@@ -614,6 +651,7 @@ func (c *Catalog) configEntries() []struct {
 	add("pihole", cc.Pihole)
 	add("adguard", cc.AdGuard)
 	add("technitium", cc.Technitium)
+	add("telltaledns", cc.TelltaleDNS)
 	add("kea", cc.Kea)
 	add("pbs", cc.PBS)
 	add("backup_status", cc.BackupStatus)

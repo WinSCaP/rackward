@@ -1,0 +1,7 @@
+tic@10.0.0.31 cli|  isc_test_check: activate access disabled
+Dec 28 17:16:18   cli[5516]: <341004> <WARN> |AP ap-attic@10.0.0.31 cli|  isc_test_check: activate access disabled
+
+Dec 28 17:20:16   stm[5542]: <304065> <ERRS> |AP ap-attic@10.0.0.31 stm|  PAPI_Send failed, send_papi_message_with_args, 1352: No such file or directory, dstport 5664
+Dec 28 20:10:00   syslog: <341126> <WARN> |AP ap-attic@10.0.0.31 cli|  User: admin login by ssh failed.
+Dec 28 20:17:20   syslog: <341126> <WARN> |AP ap-attic@10.0.0.31 cli|  User: view-only login by ssh failed.
+Dec 28 20:17:20   cli[9821]: <341126> <WARN> |AP ap-attic@10.0.0.31 cli|  User: view-only login by ssh successfully.

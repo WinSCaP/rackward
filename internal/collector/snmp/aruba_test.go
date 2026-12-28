@@ -103,10 +103,13 @@ func TestParseArubaInstant(t *testing.T) {
 // took for an address in sysDescr is the version, 8.13.0.0.
 func TestParseArubaInstantRecorded(t *testing.T) {
 	s := load(t, "aruba-instant-8.13")
-	if len(s.Devices) != 3 || len(s.Usage) != 3 || len(s.Addresses) != 3 || len(s.Warnings) != 0 {
+	if len(s.Devices) != 3+26 || len(s.Usage) != 3 || len(s.Addresses) != 3+26 || len(s.Warnings) != 0 {
 		t.Fatalf("devices %d, usage %d, addresses %d, warnings %v", len(s.Devices), len(s.Usage), len(s.Addresses), s.Warnings)
 	}
 	for _, d := range s.Devices {
+		if d.Kind == model.KindClient { // TestParseArubaWiFiRecorded
+			continue
+		}
 		if d.Kind != model.KindAP || d.Name == "" || d.Vendor != "Aruba" || d.Model != "515" || !strings.HasPrefix(d.Serial, "SN-FAKE-") ||
 			d.OSVersion != "10.250.0.5" || d.MgmtIP == "" || len(d.MACs) != 1 || d.Status != model.StatusUp {
 			t.Errorf("device: %+v", d)
@@ -124,7 +127,7 @@ func TestParseArubaInstantRecorded(t *testing.T) {
 	// Its MAC table is of Wi-Fi clients, not cables.
 	radios := 0
 	for _, i := range s.Interfaces {
-		if i.Kind == model.IfWireless {
+		if i.Kind == model.IfWireless && !strings.HasPrefix(i.DeviceKey, "client:") {
 			radios++
 		}
 		if strings.HasPrefix(i.Name, "BridgePort") {

@@ -290,11 +290,14 @@ type Collectors struct {
 	Arcane   []DockerManager `yaml:"arcane"`
 	Dockhand []DockerManager `yaml:"dockhand"`
 	// DNS and DHCP servers (M15, decision 0030).
-	Pihole     []Pihole     `yaml:"pihole"`
-	AdGuard    []AdGuard    `yaml:"adguard"`
-	Technitium []Technitium `yaml:"technitium"`
-	Kea        []Kea        `yaml:"kea"`
-	SNMP       []SNMP       `yaml:"snmp"`
+	Pihole      []Pihole      `yaml:"pihole"`
+	AdGuard     []AdGuard     `yaml:"adguard"`
+	Technitium  []Technitium  `yaml:"technitium"`
+	TelltaleDNS []TelltaleDNS `yaml:"telltaledns"`
+	Kea         []Kea         `yaml:"kea"`
+	SNMP        []SNMP        `yaml:"snmp"`
+	// ArubaSSH is an Aruba Instant cluster's config and logs (decision 0175).
+	ArubaSSH []ArubaSSH `yaml:"aruba_ssh"`
 	// Reverse proxies and tunnels (M11, decision 0025).
 	Caddy      []Caddy      `yaml:"caddy"`
 	NPM        []NPM        `yaml:"npm"`
@@ -570,6 +573,13 @@ type Technitium struct {
 	Token  string `yaml:"token"`
 }
 
+// TelltaleDNS is a TelltaleDNS node, read with an API token of scope read
+// (setup guide §5d).
+type TelltaleDNS struct {
+	Common `yaml:",inline"`
+	Token  string `yaml:"token"`
+}
+
 // Kea is an ISC Kea DHCPv4 server, by itself (Kea 3) or through 2.x's Control Agent (setup
 // guide §5d). Username / password only when the agent has basic auth on.
 type Kea struct {
@@ -607,6 +617,17 @@ type SNMP struct {
 	PrivPassword string `yaml:"priv_password"`
 }
 
+// ArubaSSH is an Aruba Instant cluster read over SSH with its View Only account.
+type ArubaSSH struct {
+	Name     string `yaml:"name"`
+	Enabled  bool   `yaml:"enabled"`
+	Target   string `yaml:"target"` // host or host:port: the virtual controller or the conductor
+	Username string `yaml:"username"`
+	Password string `yaml:"password"`
+	HostKey  string `yaml:"host_key"` // one or more public keys: each access point can have its own
+	Insecure bool   `yaml:"insecure"` // take any host key; logged as a warning
+}
+
 // Alerts holds notification targets (shoutrrr URLs) and rules (M6, decision 0013).
 type Alerts struct {
 	// Targets: name → shoutrrr URL. The URLs carry tokens: keep them in env
@@ -636,6 +657,9 @@ type AlertRule struct {
 	// waiting for a fresh look or other problems to group with (critical
 	// services). Pair it with match.device / match.service.
 	Immediate bool `yaml:"immediate"`
+	// Remind: tell again this often about a problem that is still open and not
+	// acknowledged (decision 0173). 0 = never.
+	Remind time.Duration `yaml:"remind"`
 }
 
 // DefaultCooldown applies to rules that don't set one.

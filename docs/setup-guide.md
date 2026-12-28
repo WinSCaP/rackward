@@ -20,7 +20,7 @@ proving it works *and* that it really is read-only, and adding it to the config.
    - 5a. [OpenWrt](#5a-openwrt)
    - 5b. [OPNsense](#5b-opnsense)
    - 5c. [pfSense](#5c-pfsense)
-   - 5d. [DNS and DHCP servers](#5d-dns-and-dhcp-servers-pi-hole-adguard-home-technitium-kea)
+   - 5d. [DNS and DHCP servers](#5d-dns-and-dhcp-servers-pi-hole-adguard-home-technitium-telltaledns-kea)
    - 5e. [FRITZ!Box](#5e-fritzbox)
    - 5f. [Linksys Velop](#5f-linksys-velop)
 6. [TrueNAS](#6-truenas)
@@ -36,6 +36,8 @@ proving it works *and* that it really is read-only, and adding it to the config.
 9. [Generic SNMP devices](#9-generic-snmp-devices)
    - 9a. [Devices no source can see (dumb switches)](#9a-devices-no-source-can-see-dumb-switches)
    - 9b. [VMware ESXi (over SNMP)](#9b-vmware-esxi-over-snmp)
+   - 9c. [Aruba Instant (over SNMP)](#9c-aruba-instant-over-snmp)
+   - 9d. [Aruba Instant: configuration and logs (over SSH)](#9d-aruba-instant-configuration-and-logs-over-ssh)
 10. [Bonds and LAGs](#10-bonds-and-lags)
 11. [Service checks](#11-service-checks)
     - 11a. [The start page (Home)](#11a-the-start-page-home)
@@ -105,6 +107,8 @@ proving it works *and* that it really is read-only, and adding it to the config.
 | LLDP-MIB, Q-BRIDGE (§9) | lldpd on Debian 13 through net-snmp, for LLDP-MIB | ✅ LLDP-MIB: a neighbour with its name and ports (2026-12-28). ⚠️ Q-BRIDGE: written from the MIB (synthetic fixture); no lab device serves it |
 | VMware ESXi over SNMP (§9b) | ESXi 6.7 U3 (mini PC, 4 VMs), ESXi 8.0 U3 (nested under VMware Workstation, 1 VM) | ✅ every step in §9b: v3 user by `esxcli`, VMs with MACs and port groups, hardware, datastores and OSDATA with sizes matching `esxcli storage filesystem list`, a SET ignored (8.0), firewall limited to one address (8.0) (2026-12-02). VMs on the map behind a switch port: not checked (no switch read in that network) |
 | Junos EX over SNMP (§9) | 2× EX2200-C-12P-2G, Junos 12.3R12, non-ELS (v2c), reported by a contributor | ⚠️ two switches shown as two devices, four cables as four links (two LAG members under `ae0`) with the name rule (2026-12-03). The ifStackTable path and the chassis-ID veto (decision 0058) are not yet checked on a live Junos switch |
+| Aruba Instant over SNMP (§9c) | 3 × Aruba 515, Instant 8.13.0.0 (a user's), read at the conductor | ⚠️ v3 with SHA and AES answers, and lists all three access points with name, model, serial, CPU, memory, uptime and status, their radios and their Wi-Fi clients; no LLDP-MIB (`snmpwalk`, 2026-12-28). Not yet read by Rackward itself; the menus are from Aruba's documentation |
+| Aruba Instant over SSH (§9d) | 3 × Aruba 515, Instant 8.13.0.0 (a user's) | ⚠️ the three commands answer to a read-only account, and their real, masked output is read correctly (2026-12-28). Rackward itself has not signed in to a real access point yet |
 | Devices and cables added by hand, suggestions (§9a) | dev lab | ✅ a suggested port accepted, a dumb switch added and cabled in the UI (2026-11-22) |
 | Unraid (§6a) | — | ⚠️ written from the Unraid API's GraphQL schema (synthetic fixtures); no Unraid server in the lab |
 | Synology (§6b) | — | ⚠️ written from DSM 7 Web API answers recorded by py-synologydsm-api (synthetic fixtures); no Synology in the lab |
@@ -114,6 +118,7 @@ proving it works *and* that it really is read-only, and adding it to the config.
 | FRITZ!Box (§5e) | — | ⚠️ written from FRITZ!'s TR-064 documents (First Steps v60, Hosts v36, UserInterface v25; synthetic fixtures, a fake box over HTTP with digest auth); no FRITZ!Box in the lab |
 | Linksys Velop (§5f) | 2 × MX62, firmware 1.0.14.216738, bridge mode (a user's) | ✅ nodes and who is on their Wi-Fi (2026-12-27); ⚠️ the rest written from the field names pyvelop 2026.12.2 reads (synthetic fixture, a stand-in over HTTP) |
 | Pi-hole, AdGuard Home, Technitium, Kea (§5d) | Pi-hole 6.7, AdGuard Home 1.0.3, Technitium 15.6.2; Kea 3.0.4 | ✅ records, upstreams, pools, leases and reservations with a real DHCP client on a closed network, client names, blocking switched off, a stopped server, wrong logins, Technitium's view-only token (2026-12-28); Kea with a pool, a reservation and a lease (2026-12-26). ⚠️ Kea 2 |
+| TelltaleDNS (§5d) | TelltaleDNS 0.14.0 in Docker | ✅ records, upstreams, names of configured devices, blocking paused for one group and for everyone, a wrong token, a change refused with the read token, the Home widget (2026-12-28). ⚠️ Names from a router or mDNS, and clusters: from its API document |
 | Linux hosts: node_exporter (§7a) | Debian 13's packages in a VM and an LXC container; node_exporter 1.12.1 on Debian 12 (its makers' public demo, 2026-12-27) | ✅ system, disks, memory, waiting updates with the security ones, the restart flag, a virtual disk without a verdict, joined to their guest (2026-12-28). ⚠️ SMART of real disks, arrays and temperatures: from node_exporter's own test output and the scripts' source code |
 | Docker hosts (§8) | Docker 29.10.2 and rootless Podman 5.4.2 on Debian 13; Docker Engine 29.7.2 (a contributor's) | ✅ containers, states, images, digests, ports, health checks, macvlan and ipvlan addresses, a container in another's network, `homepage.*` labels the same as Docker says; the proxy refuses changes, and the firewall rule holds after a Docker restart; a stop, start and deletion give one event each (2026-12-28); 46 containers and 35 health checks (2026-12-27). Podman doesn't report health checks |
 | Portainer (§8a) | Portainer Community Edition 2.45.6 | ✅ its own host and one behind an agent: the same as Docker says; an environment that is down keeps its containers; a wrong token, and a standard user's token that sees nothing (2026-12-28). ⚠️ Business Edition, edge agents and Swarm: from its API reference (2.27) |
@@ -164,8 +169,9 @@ it isn't sure and points to the list. Nothing else is contacted, and nothing is 
 | Portainer (optional) | 9443/tcp | M14 |
 | Komodo / Arcane / Dockhand (optional) | 9120 / 3552 / 3000 tcp | 0158 |
 | Pangolin's integration API (optional) | 443 or 3003/tcp | 0158 |
-| Pi-hole / AdGuard Home / Technitium / Kea (2.x: Control Agent) | 80 / 3000 / 5380 / 8004 (8000) tcp (and 53/tcp for the check) | M15 |
+| Pi-hole / AdGuard Home / Technitium / TelltaleDNS / Kea (2.x: Control Agent) | 80 / 3000 / 5380 / 8053 / 8004 (8000) tcp (and 53/tcp for the check) | M15 |
 | SNMP | 161/udp | M8 |
+| Aruba Instant over SSH (optional) | 22/tcp, to every access point | 0175 |
 | Services on Proxmox guests (checks, §11) | the guests' service ports (TCP), ICMP for ping checks | M5 |
 
 Quick check from the Rackward host:
@@ -933,9 +939,11 @@ collectors:
 
 ---
 
-## 5d. DNS and DHCP servers (Pi-hole, AdGuard Home, Technitium, Kea)
+## 5d. DNS and DHCP servers (Pi-hole, AdGuard Home, Technitium, TelltaleDNS, Kea)
 
 > ✅ Tried on real ones: Pi-hole 6.7, AdGuard Home 1.0.3 and Technitium 15.6 (2026-12-28), Kea 3.0.4 (2026-12-26). Decision 0030.
+>
+> ✅ TelltaleDNS 0.14.0 in Docker (2026-12-28); its names from a router or mDNS, and clusters, not yet. Decision 0170.
 
 **What you get**, whichever server you add:
 - **Real names for your devices.** A DHCP reservation's name, a local DNS record (`nas.lan → 10.0.0.20`), or a
@@ -945,7 +953,7 @@ collectors:
   services) don't rename that address's device.
 - **The server is checked**: its DNS port (53, TCP) and its web UI, on bare metal too. A stopped server is **one
   alert** (its ports group under it), and one recovery.
-- **Blocking** (Pi-hole, AdGuard, Technitium): turned off is a *warning* (a notice, `health_warning`), with when it
+- **Blocking** (Pi-hole, AdGuard, Technitium, TelltaleDNS): turned off is a *warning* (a notice, `health_warning`), with when it
   comes back on if it's a timed pause; on again is `health_ok`.
 - **On its device page**: upstreams, local records (each linked to the device it points at), DHCP pools with how
   much is in use, leases and reservations (each linked to its device).
@@ -983,6 +991,20 @@ list, the records of your own primary zones (not reverse or built-in ones; up to
 token goes in the query string, as Technitium's API expects; Rackward never logs a URL.
 ```sh
 curl -s "http://10.0.0.7:5380/api/settings/get?token=$RACKWARD_TECHNITIUM_TOKEN" | head -c 200
+```
+
+### TelltaleDNS
+In TelltaleDNS open *Settings › API tokens* and create a token named `rackward`, of the kind *a role*, with the scope **read**.
+Copy it (shown once) to `RACKWARD_TELLTALEDNS_TOKEN`.
+
+The scope can only view, so TelltaleDNS refuses any change. Rackward sends GET requests only: `/api/v1/system/info`, `/blocking`,
+`/upstreams`, `/records`, `/clients` and `/dhcp/leases` (and `/stats/summary` for the widget on Home).
+- A device you named in TelltaleDNS by MAC or address gets that name; so do devices it knows from your router or mDNS.
+- It runs no DHCP server: for pools and leases, add your router as a source.
+- Blocking paused for one group only still counts as on.
+- In a cluster, add one node, or each node to have each one checked.
+```sh
+curl -s -H "Authorization: Bearer $RACKWARD_TELLTALEDNS_TOKEN" http://10.0.0.9:8053/api/v1/system/info | head -c 200
 ```
 
 ### Kea (DHCPv4)
@@ -1027,6 +1049,11 @@ collectors:
       enabled: true
       url: "http://10.0.0.7:5380"
       token: ${RACKWARD_TECHNITIUM_TOKEN}
+  telltaledns:
+    - name: telltaledns
+      enabled: true
+      url: "http://10.0.0.9:8053"
+      token: ${RACKWARD_TELLTALEDNS_TOKEN}
   kea:
     - name: kea
       enabled: true
@@ -1034,7 +1061,7 @@ collectors:
       username: rackward                        # only with basic auth on
       password: ${RACKWARD_KEA_PASSWORD}
 ```
-**In the app:** Sources → **Pi-hole** / **AdGuard Home** / **Technitium DNS** / **Kea DHCP**, **Test**, **Save**.
+**In the app:** Sources → **Pi-hole** / **AdGuard Home** / **Technitium DNS** / **TelltaleDNS** / **Kea DHCP**, **Test**, **Save**.
 
 ---
 
@@ -1557,6 +1584,7 @@ What you get:
   declares, unless another container could own that port too (decision 0125).
 - **A container you delete** leaves the inventory after `gone_after_cycles` scans, with its services and checks, and doesn't
   alert as gone (decision 0151). A stopped one stays and alerts. The same goes for hosts read through Portainer (§8a).
+- **A container that only your reverse proxy reaches** is checked over its name, with that proxy as a source (§11b).
 - **Containers that aren't checked** are listed at the bottom of Services with the reason: no published port, UDP only,
   another container's network, nothing answered. That's normal for databases and background jobs.
 - **macvlan / ipvlan** containers have an address (and MAC) of their own on the LAN and are checked there like
@@ -1955,6 +1983,183 @@ ESXi uses, with v3, `SHA` and `AES` already set, and its guide is this section's
 
 ---
 
+## 9c. Aruba Instant (over SNMP)
+
+> ⚠️ Written from Aruba's documentation (Instant 8.5 to 8.12). On three Aruba 515s with Instant 8.13.0.0, a v3 user with
+> SHA and AES works and all three access points are listed (2026-12-28). The steps marked 🟨 aren't confirmed on a real
+> access point yet. Verify them and update the table at the top.
+
+The configuration and the logs aren't in SNMP: they are a second source, over SSH (§9d).
+
+For access points in **Instant** mode (Instant 8.x), where one of them, the conductor, runs the virtual controller.
+Not for AOS 10, and not for access points run by a mobility controller. They are an ordinary SNMP source (§9).
+
+**Rackward reads:** every access point of the cluster from one source. The conductor has the list of all of them:
+
+| MIB | Gives |
+|---|---|
+| AI-AP-MIB aiAccessPointTable | every access point: name, model, serial, IP address, MAC, CPU, memory, uptime, up or down |
+| AI-AP-MIB aiRadioTable | each radio: channel, width, power, airtime in use, number of clients |
+| AI-AP-MIB aiWlanTable, aiClientTable | the Wi-Fi clients: name, IP address, access point, band, channel, signal and rates. When one moves to another access point, Rackward can say so (alert "A device moves to another Wi-Fi access point", §12) |
+| AI-AP-MIB (virtual controller) | the cluster's firmware version, shown on each access point; which one is conductor |
+| The standard tables of §9 | for the access point that answers: its ports with link and speed. Its MAC table is left out, because it lists Wi-Fi clients. On 8.13.0.0 there is no LLDP-MIB (`No Such Object`), so no neighbours |
+
+The same MIB also holds the virtual controller's key: Rackward never asks for it.
+
+### Choose the address
+Over SSH, signed in with the **View Only** account (*Configuration → System → Admin → View Only* sets its name and
+password):
+```
+show summary       # VC IP Address: 0.0.0.0 means none is set; Conductor IP Address
+show aps           # the conductor's address is marked with *
+```
+- **A virtual controller IP is set:** use it.
+- **None is set, the quick way:** use the conductor's own address. When another access point takes over as conductor,
+  Rackward sees only the one it asks, until you change the address.
+- **None is set, the lasting way:** 🟨 on the conductor's web page, *Configuration → System → General*, set **Virtual
+  Controller IP** to a free address in the access points' network, and **Save**. It stays the same whichever access
+  point is conductor.
+
+### Create read-only access
+SNMP doesn't answer until a user or a community exists. On the conductor's web page, as an admin (the View Only account
+can't change it; menus of Instant 8.12):
+1. Log in at the address you chose.
+2. 🟨 *Configuration → System → Show advanced options → Monitoring → SNMP*.
+3. Under **Users for SNMPV3**, click **+**: name `rackward`, authentication protocol **SHA** and its password,
+   privacy protocol **AES** and its password (8 to 32 characters each). **OK**, then **Save**. Aruba's older guides list
+   only DES: pick that if the list has no AES.
+4. 🟨 Only if v3 doesn't work: under **Community Strings for SNMPV1 and SNMPV2**, click **+** and add a long random
+   string, then **OK** and **Save**. It travels in clear text, so keep SNMP on a management network.
+5. 🟨 Remove a community you don't use, such as `public`: anyone who knows it can read the access points.
+
+🟨 The same user from the command line instead, over SSH as an admin. Aruba's guide doesn't spell out how the two
+protocols are written (`<auth-protocol>`, `<privacy-protocol>`), so the web page is the surer way:
+```
+configure terminal
+snmp-server user rackward <auth-protocol> <auth-password> <privacy-protocol> <privacy-password>
+end
+commit apply
+```
+🟨 `show snmp-configuration` lists the communities and v3 users.
+
+**Limit who can ask.** *Configuration → Security → Inbound Firewall → Management Subnets* isn't a lock for SNMP: Aruba
+documents it for Telnet, SSH and the web page only. Allow UDP 161 from the Rackward host alone on your router or
+switch.
+
+Access points managed by **Aruba Central** get this from Central instead: *Access Points → Config → Show Advanced →
+System → SNMP*. In older Instant versions the same settings are under *System → Show advanced options → Monitoring*.
+
+Copy the passwords to `RACKWARD_SNMP_AUTH` and `RACKWARD_SNMP_PRIV`.
+
+### Verify
+From the Rackward host (`10.0.0.30` is the address you chose; the second command is confirmed on 8.13.0.0):
+```sh
+# what it says it is
+snmpget  -v3 -l authPriv -u rackward -a SHA -A "$RACKWARD_SNMP_AUTH" -x AES -X "$RACKWARD_SNMP_PRIV" 10.0.0.30 1.3.6.1.2.1.1.1.0
+# the names of the access points: all of them should be listed (AI-AP-MIB)
+snmpwalk -v3 -l authPriv -u rackward -a SHA -A "$RACKWARD_SNMP_AUTH" -x AES -X "$RACKWARD_SNMP_PRIV" 10.0.0.30 1.3.6.1.4.1.14823.2.3.3.1.2.1.1.2
+# what Rackward makes of it
+rackward probe aruba-01
+```
+**Read-only:** Aruba documents the community as read-only, and that an Instant access point can't be changed over SNMP.
+Rackward sends GET requests only.
+
+### Config
+
+**In the app (easiest):** Sources → **Aruba Instant** → fill in the same values, **Test**, **Save**. Its form has v3,
+`SHA` and `AES` already set, and its guide is this section's steps. **Or** in `config.yaml`:
+```yaml
+collectors:
+  snmp:
+    - name: aruba-01
+      enabled: true
+      target: "10.0.0.30"           # the virtual controller's IP, or the conductor's own
+      version: v3
+      username: rackward
+      auth_protocol: SHA
+      auth_password: ${RACKWARD_SNMP_AUTH}
+      priv_protocol: AES
+      priv_password: ${RACKWARD_SNMP_PRIV}
+```
+With a community instead: `version: v2c` and `community: ${RACKWARD_SNMP_COMMUNITY}`, without the v3 lines.
+
+### Notes
+- **Only the conductor has the list.** Read at its own address, another access point gives only itself: model, firmware
+  and ports, without serial, CPU, memory, uptime or Wi-Fi clients. If the others stop being updated, check which one is conductor.
+- `Unknown user name`: the access point that answered doesn't have that v3 user. Check the name, that you clicked **Save**
+  after **OK**, and the address.
+- **Wi-Fi:** radios that are down and a third radio (it can be 6 GHz) are left out, and SSID names aren't read. The signal is
+  worked out from the radio's noise floor and the client's signal-to-noise ratio. On a network with a login per person
+  (802.1X), a client's name can be that person's user name.
+- A member added as a source of its own is joined with its entry from the cluster by MAC, so it doesn't show twice.
+- **Cables** come from the other end: Instant gives no LLDP neighbours over SNMP. Add the switch or router the access points
+  are plugged into, with LLDP on (RouterOS: §4). The ports of the access points that don't answer aren't read either.
+- An access point that is down stays listed as down, without CPU, memory and uptime.
+
+---
+
+## 9d. Aruba Instant: configuration and logs (over SSH)
+
+> ⚠️ The commands and the View Only account are confirmed on three Aruba 515s with Instant 8.13.0.0 (2026-12-28).
+> Rackward itself hasn't signed in to a real access point yet. Update the table at the top once it has.
+
+SNMP (§9c) gives the access points, their radios and the Wi-Fi clients. This second source adds what SNMP doesn't have. Each works
+without the other; with both, every access point is still one device.
+
+**Rackward reads**, with three commands and nothing else:
+
+| Command | Gives |
+|---|---|
+| `show running-config` | the cluster's configuration, every version of it, under *Monitoring → Configs* (§14f) |
+| `show log system`, on each access point | their logs, in *Logs* (§14a): logins, failed logins, warnings and errors |
+| `show aps` | which access points there are: name, address, model, serial |
+
+### Use the View Only account
+On the conductor's web page, as an admin: *Configuration → System → Admin → **View Only***. Set a username (`view-only`)
+and a long random password, and **Save**. It is the same account on every access point of the cluster, and it can't change
+anything. Don't give Rackward the admin account above it (*Local*).
+
+### Get the host keys
+A host key proves that Rackward talks to your access point before it sends the password. From the Rackward host, with the
+addresses of **all** your access points (each can have its own key):
+```sh
+ssh-keyscan -t ed25519,ecdsa,rsa 10.0.0.31 10.0.0.32 10.0.0.33 2>/dev/null | awk '{print $2, $3}' | sort -u | paste -sd,
+```
+The one line it prints is the host key setting. Without `ssh-keyscan`: leave it empty and press **Test**. The error shows the
+key of the address you entered; the other access points' keys show under *Logs → Where logs come from*.
+
+### Verify
+```sh
+ssh view-only@10.0.0.30            # then: show running-config, show log system, exit
+rackward probe aruba-ssh           # what Rackward makes of it
+```
+**Read-only:** in that session, `configure terminal` should be refused (🟨 not tried on a real access point).
+
+### Config
+**In the app (easiest):** Sources → **Aruba Instant (SSH)** → fill in the same values, **Test**, **Save**. **Or** in `config.yaml`:
+```yaml
+collectors:
+  aruba_ssh:
+    - name: aruba-ssh
+      enabled: true
+      target: "10.0.0.30"           # the virtual controller's IP, or the conductor's own (§9c)
+      username: view-only
+      password: ${RACKWARD_ARUBA_PASSWORD}
+      host_key: "ssh-ed25519 AAAA…,ssh-rsa AAAA…"
+```
+
+### Notes
+- **Secrets** (Wi-Fi passphrases, the virtual controller's key, password hashes, RADIUS and SNMP secrets) are masked the moment the
+  configuration arrives. A downloaded version is for comparing, not for restoring.
+- The configuration belongs to the cluster, so it is listed under the source's name and not on one access point's page.
+- *"isn't in Host key"* for one access point: add its key too. The logs of the others are read meanwhile.
+- *"two reads in a row differ"*: the configuration was being changed. It is read again in the next cycle.
+- Rackward signs in about every 5 minutes, and Instant logs that. Rackward leaves its own logins out of *Logs*, so use the
+  View Only account for nothing else: other logins with it wouldn't show either.
+- The logs live in the access points' memory: a restart empties them, but not what Rackward already has.
+
+---
+
 ## 10. Bonds and LAGs
 
 Bonded links (LACP / 802.3ad) appear as several cables between the same two devices.
@@ -2117,11 +2322,17 @@ left is a **warning**; 3 days or expired is **degraded** and sends an alert, wit
 renewed. Short-lived certificates (Caddy's local CA: 12 h) use a fifth / a twelfth of their lifetime
 instead, so they only warn when renewal failed. Change the limits with `health.cert_warn` / `cert_degraded`.
 
+**Names are checked** (decision 0169) when nothing behind them is yet, such as a container that publishes no port and that only
+the proxy reaches: an uptime check over the name itself and a card on Home that opens it, once it has answered. For that the machine
+Rackward runs on must resolve the name, to an address of your own network. Wildcards, tunnels and ports other than 443 (80 without
+HTTPS) are left out. With a login in front (`forward_auth`) an answer may only mean that the login works. Don't want one? Hide its
+card, or remove the service on Services: it stays away.
+
 ### Caddy
 
 Caddy's admin API (`localhost:2019`) has **no authentication and can rewrite your config**: never expose it.
 Instead add a **read-only window** to your Caddyfile: a site on another port that passes only
-`GET /config…` to the admin API, behind a password.
+`GET /config/apps/http` to the admin API, behind a password.
 ```
 :2020 {
 	basic_auth {          # Caddy older than 2.8: basicauth
@@ -2129,7 +2340,7 @@ Instead add a **read-only window** to your Caddyfile: a site on another port tha
 	}
 	@read {
 		method GET
-		path /config /config/*
+		path /config/apps/http
 	}
 	handle @read {
 		reverse_proxy localhost:2019 {
@@ -2139,9 +2350,14 @@ Instead add a **read-only window** to your Caddyfile: a site on another port tha
 	respond 403
 }
 ```
+Not the whole `/config`: with a DNS challenge it holds your DNS provider's API key in plain text, also when the Caddyfile
+takes it from the environment. **A window made before v1.28.0** passes `/config /config/*`: it keeps working, but change its
+`path` line to the one above. Keep the password: `apps/http` can still hold password hashes and headers set for an app.
+
 `systemctl reload caddy`, then verify from the Rackward host:
 ```sh
-curl -s -u rackward:a-password http://<caddy>:2020/config/ | head -c 200     # JSON
+curl -s -u rackward:a-password http://<caddy>:2020/config/apps/http | head -c 200     # JSON
+curl -s -o /dev/null -w '%{http_code}\n' -u rackward:a-password http://<caddy>:2020/config/   # 403
 curl -s -o /dev/null -w '%{http_code}\n' -u rackward:a-password -X POST http://<caddy>:2020/load   # 403
 ```
 Source: **Caddy**, address `http://<caddy>:2020`, user `rackward` and the password. Debian's own package is 2.6: write `basicauth` there. Names that only serve files or redirect aren't listed:
@@ -2240,7 +2456,7 @@ switch. Change it whenever you like: a switch saves by itself and counts from th
 - An alert's page says which switch sent it, with a link to change it.
 
 Ready-made rules from before v1.17.0 that you didn't edit become switches by themselves. **Rules for special cases** (same tab,
-below) are for what a switch can't do: only some devices or services, a cooldown of its own, urgent. Or use the config:
+below) are for what a switch can't do: only some devices or services, a cooldown or reminders of its own, urgent. Or use the config:
 
 **1. Pick where messages go.** Any [shoutrrr](https://shoutrrr.nickfedor.com) URL works: ntfy,
 Telegram, Discord, Slack, Gotify, Pushover, Matrix, email (SMTP), or a generic webhook. The URL
@@ -2265,12 +2481,22 @@ alerts:
       cooldown: 30m
 ```
 `match.kind` takes problems (`service_down guest_stopped device_down device_gone link_down
-health_degraded media_stage_down media_request_stuck`), which get a recovery message by themselves,
-and one-off notices (`device_new ip_changed link_moved health_warning media_request_available ip_conflict ip_conflict_cleared exposure_new exposure_gone backup_failed backup_missing restore_test_due version_changed config_changed warranty_ending port_up port_down port_speed port_flapping
+health_degraded media_stage_down media_request_stuck`) and `health_warning` (needs a look, but works), which get a message by themselves when they are over,
+and one-off notices (`device_new ip_changed link_moved media_request_available ip_conflict ip_conflict_cleared exposure_new exposure_gone backup_failed backup_missing restore_test_due version_changed config_changed warranty_ending port_up port_down port_speed port_flapping
 source_failing source_answers update_available security_issue`; also `wifi_roamed`, a device moving to another access point: phones do that all day,
 and `login_failures`, 5 failed logins or SSH attempts from one address within 10 minutes, at most once an hour per address, see §14a).
 Narrow a rule with `match.device: ["pve-*"]` (a guest matches its host's name too) or
 `match.service: ["HTTP*"]`.
+
+**Reminders and acknowledging.** A problem is one message, however long it lasts, and one when it is over. You hear again only when it gets worse: a disk with
+another fault or more bad sectors, a pool that loses one more disk.
+- *Want to be reminded while it lasts?* Press the small clock beside a switch, or beside a category's name for all of it: every 6 hours, every day, every week, or your own number
+  of hours. In a rule it is under *Only for some devices…*, or `remind: 24h` in the config (1h to 720h).
+- *Know about it already?* Press **Acknowledge** on the alert. Its reminders stop; it stays on the page and is still watched. *Undo acknowledge* takes it back. If it gets worse,
+  you are told and it counts as not acknowledged again.
+
+Early warnings (a disk with its first errors, storage filling up) are listed under **Needs a look** until they are over. You get a message when one has been fine again for 10 minutes and at
+two readings in a row.
 
 **Critical services: `immediate: true`.** A rule with `immediate: true` sends its problems as
 soon as they're recorded. That's about 1–2 minutes after the stop, because a check needs 3
@@ -2657,6 +2883,7 @@ Where entries come from:
 | TrueNAS (§6) | audit log: sign-ins, sudo, settings changed, SMB sign-ins | Read-only Administrator |
 | UniFi (§3) | system log: admin sign-ins and changes, clients, VPN, firewall blocks, port and WAN trouble | View Only |
 | RouterOS (§4) | its log: logins (SSH, Winbox, web), failed logins, link changes, config changes | `read` group |
+| Aruba Instant over SSH (§9d) | each access point's system log: logins, failed logins, warnings and errors | View Only |
 | Syslog | anything a host sends: SSH logins and failures, sudo/su, console logins, NIC link changes, firewall drops, OOM kills, failed systemd units, SMART warnings | send it to Rackward |
 
 Sources' logs are read every `logs.interval` (1 min); the first read goes back `logs.backfill` (24 h).
@@ -3056,7 +3283,7 @@ SABnzbd, Seerr, Stirling-PDF, Vaultwarden and Vikunja.
 **Online lookups (opt-in).** Turn on *Look up newer versions online* on the Updates page (or `updates.online: true`).
 Once a day Rackward then asks:
 - **GitHub** for the latest release of the apps it knows a repository for (Sonarr, Radarr, Prowlarr, FlareSolverr,
-  AdGuard Home, Technitium, OPNsense and the web apps above), **Codeberg** for Forgejo's. InfluxDB 1, 2 and 3 are
+  AdGuard Home, Technitium, TelltaleDNS, OPNsense and the web apps above), **Codeberg** for Forgejo's. InfluxDB 1, 2 and 3 are
   each compared with their own newest release;
 - **MikroTik** (`upgrade.mikrotik.com`) for RouterOS's newest stable version, **OpenWrt** (`downloads.openwrt.org`)
   for its current release, **Plex** (`plex.tv`) for the newest Plex Media Server;
@@ -3121,6 +3348,7 @@ configs and their changes.
 | UniFi (§3) | each device's settings; the site's networks, Wi-Fi, port profiles, forwards, firewall, routes, settings | nothing new |
 | Proxmox (§2) | every guest's config | nothing new |
 | OpenWrt (§5a) | system, network, wireless, dhcp, firewall, dropbear, uhttpd, upnpd, `uci export`-like | the four new packages in the ACL |
+| Aruba Instant (§9d) | the cluster's running configuration; listed under the source's name, not on a device | an SSH source next to SNMP |
 | OPNsense (§5b) | config.xml | *Diagnostics: Configuration History* (optional: it can also revert) |
 | pfSense (§5c) | not kept: no read path | — |
 
@@ -3205,7 +3433,7 @@ Rackward's source. Rackward never switches the relay.
    racadm set iDRAC.Users.<n>.Enable 1
    ```
    iLO: *Administration → User Administration → New*, only **Login** ticked. Supermicro: a user with privilege *User*.
-2. Check: `curl -sk -u rackward:'<password>' https://<controller-ip>/redfish/v1/Systems`.
+2. Check: `curl -skL -u rackward:'<password>' https://<controller-ip>/redfish/v1/Systems`.
 3. Add a **Server controller (Redfish)** source → **Test** → Save. Rackward ticks *Don't verify the TLS certificate* for the
    controller's self-signed one.
 
