@@ -1,6 +1,7 @@
 package config
 
 import (
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -418,5 +419,29 @@ func TestMetricsPublic(t *testing.T) {
 		if w := strings.Join(r.Warnings, "\n"); !strings.Contains(w, "metrics.public: true: /metrics answers anyone") {
 			t.Errorf("%s: no warning in %q", name, w)
 		}
+	}
+}
+
+func TestArubaSSH(t *testing.T) {
+	src := func(kv map[string]any) (string, string) {
+		m := map[string]any{"name": "aruba-ssh", "enabled": true, "target": "10.0.0.30", "username": "view-only", "password": "x"}
+		for k, v := range kv {
+			m[k] = v
+		}
+		_, probs, warns, err := OneCollector("aruba_ssh", m)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return fmt.Sprint(probs), fmt.Sprint(warns)
+	}
+	// Without a host key the source itself says which one it was shown.
+	if p, w := src(nil); p != "[]" || w != "[]" {
+		t.Errorf("problems %s, warnings %s", p, w)
+	}
+	if p, _ := src(map[string]any{"host_key": "SHA256:abc"}); !strings.Contains(p, "host_key") {
+		t.Errorf("a fingerprint was taken for a key: %s", p)
+	}
+	if _, w := src(map[string]any{"insecure": true}); !strings.Contains(w, "insecure") {
+		t.Errorf("no warning: %s", w)
 	}
 }

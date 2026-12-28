@@ -21,6 +21,7 @@ code. Access setup: `docs/setup-guide.md` §9. Fixtures: `testdata/snmp/`.
     collector), the text is the label, and model/version come from sysDescr.
   - MikroTik: serial and version from MIKROTIK-MIB, SFP cages from its optical table.
   - VMware ESXi: the host, its VMs as guests and its datastores ("VMware ESXi" below).
+  - Aruba Instant: every access point of the cluster as a device ("Aruba Instant" below).
 - Logical interfaces (`stack.go`, any vendor): an LLDP local port, bridge port or LAG member that is a logical
   interface (a Junos unit `ge-0/0/1.0`, a VLAN sub-interface) stands for the port under it: from IF-MIB
   ifStackTable while each layer has one interface under it, else the name `<port>.<number>`. Physical ports are
@@ -34,6 +35,7 @@ code. Access setup: `docs/setup-guide.md` §9. Fixtures: `testdata/snmp/`.
 |---|---|
 | `swos-2.18/` | CRS317-1G-16S+ on SwitchOS 2.18, v2c, scrubbed recording (2026-11-22). IF-MIB, BRIDGE-MIB, MikroTik OIDs |
 | `ex2200c-12.3-01/`, `-02/` | Two Juniper EX2200-C on Junos 12.3R12-S21, v2c, scrubbed recordings (2026-12-07). IF-MIB with ifStackTable, BRIDGE-MIB, LLDP, LAG |
+| `synthetic-ap-switch/` | **SYNTHETIC**, from the MIBs: a six-port switch with three Aruba Instant access points (the `synthetic-aruba-instant` cluster) in its LLDP table, each with another form of port ID |
 | `synthetic-lldp/` | **SYNTHETIC**, hand-written from the MIBs: LLDP-MIB, Q-BRIDGE, ENTITY, LAG MIB, ipAddrTable |
 
 ### VMware ESXi (decision 0051, `esxi.go`)
@@ -66,6 +68,55 @@ VMWARE-SYSTEM-MIB is missing.
 |---|---|
 | `esxi-6.7u3/` | ESXi 6.7 U3 on a mini PC, v3 (SHA/AES), scrubbed recording with health (2026-12-02): 4 VMs, one VMFS volume |
 | `esxi-8.0u3/` | ESXi 8.0 U3 nested under VMware Workstation, v3 (SHA/AES), scrubbed recording with health (2026-12-02): one never-run VM without Tools, a datastore and OSDATA |
+
+### Aruba Instant (decision 0174, `aruba.go`)
+An agent with a sysObjectID under `…14823.1.2` (apProducts) is an access point. The conductor's agent, which also answers on
+the virtual controller's address, lists the whole cluster in AI-AP-MIB aiAccessPointTable; on the others it is empty.
+
+- **One device per access point:** key `ap:<MAC>`, kind ap, name, model as Aruba writes it (`515`), serial, address and
+  status. CPU, memory and uptime are its `Usage`, left out while it is down. The version is the virtual controller's, for all.
+- **The one that answered** is one of them, not an extra device: found by its own ports' MACs, else
+  aiConductorIPAddress / aiMasterIPAddress, else the address read. Only its ports are read. When nothing says which one it
+  is, it stays a device of its own, with a warning.
+- **No virtual controller address set?** Then the source is the conductor's own address, and lists the cluster only while that
+  access point is the conductor. With the address set, the source follows the role.
+- **A member read directly** gives itself alone (model and version from sysDescr) and merges with its cluster entry by MAC.
+- **MAC table:** not reported. Instant's Q-BRIDGE table holds Wi-Fi clients, on the radio's ifIndex, and the network behind the
+  uplink, mostly on port 0; neither is a device cabled to the access point. Radio interfaces (ifType 188) are wireless. No LLDP-MIB.
+- **Cables:** from the switch's LLDP, matched by the access point's MAC, address or name (`correlate`'s `aruba_test.go`). A member's own port
+  stays unknown. eth0's MAC is also on the bridge and on eth99, a port that is never up.
+- **Never read:** aiVirtualControllerKey, a secret.
+- **Scrubbing:** access point names → names, serials → serials, MACs in the table index → MACs.
+
+| Fixture | What |
+|---|---|
+| `aruba-instant-8.13/` | Three AP-515s on 8.13.0.0, v3 (SHA/AES), recorded 2026-12-28 with `snmpwalk` at the conductor and scrubbed; what its owner's masking had changed was put back first (`testdata/README.md`) |
+| `synthetic-aruba-instant/` | **SYNTHETIC**, hand-written from AI-AP-MIB: three AP-515s read at the conductor |
+
+### Aruba Instant: radios and Wi-Fi clients (`aruba_wifi.go`)
+From the agent of the access point that runs the virtual controller, for the whole cluster; on the others these
+AI-AP-MIB tables are empty.
+
+- **Radios** (aiRadioTable): channel, width, transmit power, airtime in use (64 s average), number of clients. The width
+  is the channel's suffix: none 20, `+` / `-` 40, `E` 80, `S` 160 MHz. Instant 6 writes the channel as a number, without a
+  width that can be trusted. A radio that is down is left out, and so is a third one: it can be 6 GHz, whose channel
+  numbers look like the others'.
+- **Clients** (aiClientTable) are observed devices (`client:<mac>`, name as announced). The BSSID a client is on says
+  which access point (aiWlanTable), and the radio: a radio's BSSIDs count up from its MAC. The access point's address
+  in the client's row is only the fallback. A client on neither is a device without an access point, and a warning.
+- **Signal** = the radio's noise floor + the client's signal-to-noise ratio: the MIB has no signal of its own. Without
+  either it is 0, not known. The noise floor comes without its minus (AP-515, 8.13.0.0).
+- **Rates:** Tx is to the client, Rx from it. The MIB says "transmit rate of client", but on a real cluster (AP-515,
+  8.13.0.0) idle clients have an Rx rate of 1 or 6 Mbps, what their power-save frames go at, and Android and Linux clients far more Tx than
+  Rx bytes.
+- **Scrubbing:** a radio's BSSIDs get fakes that still count up from the radio's, so a scrubbed recording keeps each client
+  on its radio.
+- The name of a client can be a person's user name (802.1X). SSID names aren't read.
+
+| Fixture | What |
+|---|---|
+| `synthetic-aruba-instant-wifi/` | **SYNTHETIC**, from AI-AP-MIB: three AP-515s, six radios, four clients |
+| `aruba-instant-8.13/` | The recording above also has the six radios and 26 clients |
 
 ### UPSes and PDUs (M21, decision 0036, `power.go`)
 One probe GET (`upsIdentModel`; on APC agents also `upsBasicIdentModel` and `rPDU2IdentModelNumber.1`); an agent that

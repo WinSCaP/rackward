@@ -6,6 +6,18 @@ and uses the section as the release notes, and the app shows it under *What's ne
 (decision 0034). Work not released yet goes under *Unreleased*. The `VERSION` file is the number a build from
 source carries; set it to the new number with the release's section.
 
+## Unreleased
+
+- **Aruba Instant access points over SNMP.** Point an SNMP source at the virtual controller's address (or the conductor's own, when none is set) and every access point of the cluster shows as its own device, with name, model, serial,
+  firmware, processor, memory, uptime and status. Checked against a read-out of three AP-515s on 8.13.
+- **Cables to a RouterOS router land on the port.** RouterOS announces itself once per VLAN and once for the port. The map now always picks the port, so an Aruba access point shows on the
+  router port it is plugged into and not on a VLAN or the bridge.
+- **Wi-Fi of Aruba Instant.** The same source shows each access point's radios (channel, power, airtime in use) and the clients on them with their signal, and says when one moves to another access point.
+  Checked against the same read-out, except for the moving.
+- **Aruba Instant has its own form and step-by-step guide** under Sources → Network (setup guide §9c), with a v3 user or a read-only community. Written from Aruba's documentation.
+- **Aruba Instant's configuration and logs, over SSH.** A second source, *Aruba Instant (SSH)*, signs in with the access points' View Only account. Every version of the cluster's configuration
+  is kept and compared on the Configs page, with its secrets masked, and each access point's own log shows in Logs (setup guide §9d). Not tried on a real cluster yet.
+
 ## v1.28.0 — 2026-12-28
 
 - **Reminders, if you want them:** the small clock beside a notification (or a whole category) tells you again every 6 hours, every day, every week or as often as you like, for as long as

@@ -345,6 +345,10 @@ func header(format string) func(string) (string, bool) {
 			}
 			return "", false
 		}
+	case "indent": // a command line's config: settings indented under the line that opens them
+		return func(l string) (string, bool) {
+			return l, l != "" && l[0] != ' '
+		}
 	case "kv":
 		return func(l string) (string, bool) {
 			if l != "" && l[0] != ' ' {

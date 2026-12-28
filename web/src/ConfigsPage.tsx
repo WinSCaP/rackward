@@ -112,7 +112,7 @@ function ConfigList({ rep }: { rep: ConfigsReport | null }) {
           <h3>No configs read yet</h3>
           <p className="muted">
             Configs come from your sources, read with the access they already have: SwitchOS backups, RouterOS, UniFi device and site
-            settings, OPNsense's config.xml, OpenWrt's UCI files and Proxmox guest configs. Add one on the{" "}
+            settings, OPNsense's config.xml, OpenWrt's UCI files, Aruba Instant over SSH and Proxmox guest configs. Add one on the{" "}
             <a href={href({ page: "sources" })}>Sources</a> page; its config shows here after the next cycle.
           </p>
         </section>
