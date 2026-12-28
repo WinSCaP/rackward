@@ -87,21 +87,6 @@ the virtual controller's address, lists the whole cluster in AI-AP-MIB aiAccessP
 |---|---|
 | `synthetic-aruba-instant/` | **SYNTHETIC**, hand-written from AI-AP-MIB: three AP-515s read at the conductor |
 
-### UPSes and PDUs (M21, decision 0036, `power.go`)
-One probe GET (`upsIdentModel`; on APC agents also `upsBasicIdentModel` and `rPDU2IdentModelNumber.1`); an agent that
-answers is read further with GETs of its scalars and walks of its outlet columns. APC PowerNet UPS (`upsBasic`,
-`upsAdv`, `upsHighPrec`: state from `upsBasicOutputStatus` + the state flags, outlet groups), RFC 1628 UPS-MIB (output
-source, battery status, per-line volts / watts / load, alarms, rated power), APC rPDU2 (total watts, energy, outlets).
-The UPS's serial is the device's; an APC card's default sysName "Unknown" becomes the UPS's name or model. `WatchPower`
-GETs four state OIDs for the UPS watch. Scrubbing maps the UPS / PDU serials and names.
-
-| Fixture | What |
-|---|---|
-| `apc-smx3000/` | Smart-UPS X 3000 with an AP9630 card, v2c, recorded 2026-11-26, hand-scrubbed (serials, MAC, address) |
-| `synthetic-apc-onbattery/` | **SYNTHETIC**: the same with the mains pulled (output status 3, flag 2, 95 s on battery) |
-| `synthetic-upsmib/` | **SYNTHETIC**, from RFC 1628: an Eaton on battery, battery low, battery-bad alarm |
-| `synthetic-apc-pdu/` | **SYNTHETIC**, from PowerNet-MIB: an AP8853 rPDU2 with three outlets |
-
 ### Aruba Instant: radios and Wi-Fi clients (`aruba_wifi.go`)
 From the agent of the access point that runs the virtual controller, for the whole cluster; on the others these
 AI-AP-MIB tables are empty.
@@ -124,3 +109,18 @@ AI-AP-MIB tables are empty.
 | Fixture | What |
 |---|---|
 | `synthetic-aruba-instant-wifi/` | **SYNTHETIC**, from AI-AP-MIB: three AP-515s, six radios, four clients |
+
+### UPSes and PDUs (M21, decision 0036, `power.go`)
+One probe GET (`upsIdentModel`; on APC agents also `upsBasicIdentModel` and `rPDU2IdentModelNumber.1`); an agent that
+answers is read further with GETs of its scalars and walks of its outlet columns. APC PowerNet UPS (`upsBasic`,
+`upsAdv`, `upsHighPrec`: state from `upsBasicOutputStatus` + the state flags, outlet groups), RFC 1628 UPS-MIB (output
+source, battery status, per-line volts / watts / load, alarms, rated power), APC rPDU2 (total watts, energy, outlets).
+The UPS's serial is the device's; an APC card's default sysName "Unknown" becomes the UPS's name or model. `WatchPower`
+GETs four state OIDs for the UPS watch. Scrubbing maps the UPS / PDU serials and names.
+
+| Fixture | What |
+|---|---|
+| `apc-smx3000/` | Smart-UPS X 3000 with an AP9630 card, v2c, recorded 2026-11-26, hand-scrubbed (serials, MAC, address) |
+| `synthetic-apc-onbattery/` | **SYNTHETIC**: the same with the mains pulled (output status 3, flag 2, 95 s on battery) |
+| `synthetic-upsmib/` | **SYNTHETIC**, from RFC 1628: an Eaton on battery, battery low, battery-bad alarm |
+| `synthetic-apc-pdu/` | **SYNTHETIC**, from PowerNet-MIB: an AP8853 rPDU2 with three outlets |
