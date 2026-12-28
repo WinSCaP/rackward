@@ -20,6 +20,7 @@ directory can be replayed with `rackward probe <kind> -replay <dir>`.
 | `snmp/synthetic-aruba-instant/` | **SYNTHETIC** SNMP walk of an Aruba Instant cluster of three AP-515s (decision 0169), hand-written from AI-AP-MIB, with the virtual controller's scalars that the recording lacks |
 | `snmp/esxi-6.7u3/` | A standalone ESXi 6.7 U3 host read over **SNMPv3** (decision 0051, 2026-12-02), health included: VMWARE-SYSTEM-MIB, VMWARE-VMINFO-MIB (4 VMs), ENTITY-MIB, hrStorageTable. Not part of the dev lab, so its own scrub map: its MACs match no other set |
 | `snmp/esxi-8.0u3/` | ESXi 8.0 U3 nested under VMware Workstation, read over **SNMPv3** (decision 0051, 2026-12-02), health included: one never-run VM without VMware Tools, a datastore and OSDATA. Same scrub map as `esxi-6.7u3` |
+| `aruba_ssh/synthetic-8.13/` | **SYNTHETIC** Aruba Instant cluster over SSH (decision 0170): `show aps`, the masked config, two logs. Hand-written after real output |
 | `mikrotik/synthetic-7/` | **SYNTHETIC** RouterOS v7 (hand-written, see its README). Replace with a recording |
 | `<kind>/synthetic-logs/` | **SYNTHETIC** log reads for proxmox, truenas, unifi, mikrotik (decision 0021), hand-written in the shapes seen on the lab; each has a README |
 | `gate/expected-topology.yaml` | scrubbed answer key for the recordings above (`TestFixtureGate`) |

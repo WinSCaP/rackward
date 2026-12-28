@@ -527,6 +527,23 @@ func (c *Config) validateCollectors(v *validator) {
 			v.required(p+".password", x.Password)
 		}
 	}
+	for i, x := range c.Collectors.ArubaSSH {
+		p := fmt.Sprintf("collectors.aruba_ssh[%d]", i)
+		checkName(p, x.Name)
+		if !x.Enabled {
+			continue
+		}
+		v.required(p+".target", x.Target)
+		v.required(p+".username", x.Username)
+		v.required(p+".password", x.Password)
+		// Not required here: without one the source says which key it was shown.
+		if x.HostKey != "" && !strings.Contains(x.HostKey, "ssh-") && !strings.Contains(x.HostKey, "ecdsa-") {
+			v.bad(p+".host_key", `must be the access point's public key, e.g. "ssh-ed25519 AAAA…"`)
+		}
+		if x.Insecure {
+			v.warn(p+".insecure", "SSH host key verification is disabled")
+		}
+	}
 	for i, x := range c.Collectors.SNMP {
 		p := fmt.Sprintf("collectors.snmp[%d]", i)
 		checkName(p, x.Name)

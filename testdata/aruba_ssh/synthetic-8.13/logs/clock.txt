@@ -1,0 +1,2 @@
+clock timezone Amsterdam 01 00
+clock summer-time CEST recurring last sunday march 02:00 last sunday october 03:00

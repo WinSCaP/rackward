@@ -295,6 +295,8 @@ type Collectors struct {
 	Technitium []Technitium `yaml:"technitium"`
 	Kea        []Kea        `yaml:"kea"`
 	SNMP       []SNMP       `yaml:"snmp"`
+	// ArubaSSH is an Aruba Instant cluster's config and logs (decision 0170).
+	ArubaSSH []ArubaSSH `yaml:"aruba_ssh"`
 	// Reverse proxies and tunnels (M11, decision 0025).
 	Caddy      []Caddy      `yaml:"caddy"`
 	NPM        []NPM        `yaml:"npm"`
@@ -605,6 +607,17 @@ type SNMP struct {
 	AuthPassword string `yaml:"auth_password"`
 	PrivProtocol string `yaml:"priv_protocol"`
 	PrivPassword string `yaml:"priv_password"`
+}
+
+// ArubaSSH is an Aruba Instant cluster read over SSH with its View Only account.
+type ArubaSSH struct {
+	Name     string `yaml:"name"`
+	Enabled  bool   `yaml:"enabled"`
+	Target   string `yaml:"target"` // host or host:port: the virtual controller or the conductor
+	Username string `yaml:"username"`
+	Password string `yaml:"password"`
+	HostKey  string `yaml:"host_key"` // one or more public keys: each access point can have its own
+	Insecure bool   `yaml:"insecure"` // take any host key; logged as a warning
 }
 
 // Alerts holds notification targets (shoutrrr URLs) and rules (M6, decision 0013).

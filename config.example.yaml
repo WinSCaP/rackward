@@ -255,6 +255,17 @@ collectors:
       priv_protocol: AES
       priv_password: ${RACKWARD_SNMP_PRIV}
 
+  # An Aruba Instant 8.x cluster's configuration and logs over SSH, with its View Only account (setup guide §9d).
+  # Its access points, radios and clients come from an snmp source (§9c).
+  aruba_ssh:
+    - name: aruba-ssh
+      enabled: false
+      target: "10.0.0.30"     # the virtual controller's IP, or the conductor's own; host or host:port (default 22)
+      username: view-only
+      password: ${RACKWARD_ARUBA_PASSWORD}
+      host_key: "ssh-ed25519 AAAA…"   # the access points' public keys, separated by commas (ssh-keyscan)
+      # insecure: true        # take any host key; prefer host_key
+
   # Plain Linux hosts through Prometheus's node_exporter (setup guide §7a): disks, temperatures, processor and
   # memory, waiting updates, restart needed. One entry per host. GET requests only.
   node_exporter:
