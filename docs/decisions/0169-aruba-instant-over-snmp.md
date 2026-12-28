@@ -19,6 +19,8 @@ isn't active.
   virtual controller gives, else the address read. Without any of these it stays separate, with a warning, rather than guessed.
 - **Firmware** is the virtual controller's version, the only one the MIB has. `8.6.0.4-8.6.0.4_74969` is shown as
   `8.6.0.4_74969`; two halves that differ are kept as they are.
+- **No MAC table.** The agent serves Q-BRIDGE, with Wi-Fi clients on a radio's ifIndex and the wired side on port 0 (on 8.4,
+  port 1). `correlate` would take either for devices cabled to the access point.
 - **aiVirtualControllerKey is never read**: it is a secret.
 
 ## Consequences
@@ -26,4 +28,6 @@ isn't active.
 - A cluster can have no virtual controller address. The source is then the conductor's own address, and once another access
   point takes the role it no longer lists the others. Setting the address avoids that.
 - Only the ports of the access point that answers are known.
-- Checked against a synthetic fixture only: SNMP was off on the one real cluster seen (three AP-515s, 8.13.0.0). A recording of a real cluster should replace it.
+- Checked against a read-out of a real cluster (three AP-515s, 8.13.0.0, SNMPv3): `testdata/snmp/aruba-instant-8.13`. It
+  has no virtual controller scalars, so the firmware's build number and the conductor's address are still from the MIB only.
+- The agent has no LLDP-MIB: an access point's cable has to come from its switch.
