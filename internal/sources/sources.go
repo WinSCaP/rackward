@@ -134,6 +134,22 @@ var specs = []KindSpec{
 				Options: []string{"", "AES", "AES192", "AES256", "AES192C", "AES256C", "DES"}},
 			{Name: "priv_password", Label: "Privacy password (v3)", Type: "password", Secret: true},
 		}},
+	// An Aruba Instant AP is read by the snmp collector too: a preset (decision 0060) with what Instant offers.
+	{Kind: "aruba_iap", As: "snmp", Label: "Aruba Instant",
+		Help: "Aruba Instant access points (Instant 8.x), read over SNMP (setup guide §9c). Written from Aruba's documentation, not yet tried on a real one. Rackward sends GET requests only.",
+		Fields: []Field{
+			{Name: "target", Label: "Address", Type: "text", Required: true, Placeholder: "10.0.0.30",
+				Help: "The virtual controller's IP address or, if none is set, that of the access point that is conductor."},
+			{Name: "version", Label: "Version", Type: "select", Options: []string{"v3", "v2c"}, Default: "v3"},
+			{Name: "username", Label: "User (v3)", Type: "text", Default: "rackward",
+				Help: "The name under Users for SNMPV3."},
+			{Name: "auth_protocol", Label: "Authentication (v3)", Type: "select", Options: []string{"SHA", "MD5"}, Default: "SHA"},
+			{Name: "auth_password", Label: "Authentication password (v3)", Type: "password", Secret: true},
+			{Name: "priv_protocol", Label: "Privacy (v3)", Type: "select", Options: []string{"DES", "AES"}, Default: "DES",
+				Help: "DES is the one Instant's guide lists. Pick AES if your access point offers it."},
+			{Name: "priv_password", Label: "Privacy password (v3)", Type: "password", Secret: true},
+			{Name: "community", Label: "Community (v2c)", Type: "password", Secret: true},
+		}},
 	{Kind: "openwrt", Label: "OpenWrt",
 		Help: "An OpenWrt router over ubus (LuCI's /ubus), as an rpcd login with a read-only ACL (setup guide §5a): interfaces, VLANs, WAN, ARP, DHCP leases, port forwards, WireGuard peers.",
 		Fields: []Field{

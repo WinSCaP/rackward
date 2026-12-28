@@ -93,3 +93,29 @@ func TestESXiIsAnSNMPSourceListedWithServers(t *testing.T) {
 		t.Fatal("a community accepted on the ESXi form")
 	}
 }
+
+// Aruba Instant is offered with the network and read by the snmp collector, with
+// a v3 user or a community from the same form.
+func TestArubaInstantIsAnSNMPSource(t *testing.T) {
+	ctx := context.Background()
+	c, _ := newCat(t, nil)
+	v3 := Input{Name: "aruba-01", Kind: "aruba_iap",
+		Fields:  map[string]any{"target": "10.0.0.30", "version": "v3", "username": "rackward", "auth_protocol": "SHA", "priv_protocol": "DES"},
+		Secrets: map[string]*string{"auth_password": s("auth-password-1"), "priv_password": s("priv-password-1")}}
+	// The form's defaults stay filled in when a community is used instead.
+	v2c := Input{Name: "aruba-02", Kind: "aruba_iap",
+		Fields:  map[string]any{"target": "10.0.0.31", "version": "v2c", "username": "rackward", "auth_protocol": "SHA", "priv_protocol": "DES"},
+		Secrets: map[string]*string{"community": s("a-long-random-string")}}
+	for _, in := range []Input{v3, v2c} {
+		if err := c.Add(ctx, in); err != nil {
+			t.Fatalf("%s: %v", in.Name, err)
+		}
+	}
+	cs, err := c.Collectors(ctx)
+	if err != nil || len(cs) != 2 || cs[0].Kind() != "snmp" || cs[1].Kind() != "snmp" {
+		t.Fatalf("collectors %v %v", cs, err)
+	}
+	if k := slices.IndexFunc(Kinds(), func(k KindSpec) bool { return k.Kind == "aruba_iap" }); k < 0 || Kinds()[k].Category != "network" {
+		t.Fatal("not offered with the network")
+	}
+}

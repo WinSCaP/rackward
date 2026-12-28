@@ -6,6 +6,11 @@ and uses the section as the release notes, and the app shows it under *What's ne
 (decision 0034). Work not released yet goes under *Unreleased*. The `VERSION` file is the number a build from
 source carries; set it to the new number with the release's section.
 
+## Unreleased
+
+- **Aruba Instant access points** have a form and a step-by-step guide of their own under Sources → Network (setup guide §9c): one source shows every access point of the cluster, read over
+  SNMP with a v3 user or a read-only community. Written from Aruba's documentation; not yet tried on real access points.
+
 ## v1.27.1 — 2026-12-28
 
 - **Update Rackward with a button.** For installations by the installer or the Proxmox script: run the installer once with `--allow-upgrades` (*How to update* has the command to copy)
