@@ -20,10 +20,6 @@ code. Access setup: `docs/setup-guide.md` §9. Fixtures: `testdata/snmp/`.
   - MikroTik SwitchOS: IF-MIB names are user labels, so ports are `Port<ifIndex>` (like the swos
     collector), the text is the label, and model/version come from sysDescr.
   - MikroTik: serial and version from MIKROTIK-MIB, SFP cages from its optical table.
-  - Aruba Instant: the access point's own MAC table is left out. It holds Wi-Fi clients and the network behind the
-    uplink, on a bridge port without an ifIndex (LibreNMS's 8.4 capture), so it would make cables that don't
-    exist. The cable to the switch comes from LLDP: the switch's, and the agent's own if it serves LLDP-MIB
-    (**not confirmed** on a real access point; a cluster's agent could only report the conductor's cable).
   - VMware ESXi: the host, its VMs as guests and its datastores ("VMware ESXi" below).
   - Aruba Instant: every access point of the cluster as a device ("Aruba Instant" below).
 - Logical interfaces (`stack.go`, any vendor): an LLDP local port, bridge port or LAG member that is a logical
@@ -39,7 +35,7 @@ code. Access setup: `docs/setup-guide.md` §9. Fixtures: `testdata/snmp/`.
 |---|---|
 | `swos-2.18/` | CRS317-1G-16S+ on SwitchOS 2.18, v2c, scrubbed recording (2026-11-22). IF-MIB, BRIDGE-MIB, MikroTik OIDs |
 | `ex2200c-12.3-01/`, `-02/` | Two Juniper EX2200-C on Junos 12.3R12-S21, v2c, scrubbed recordings (2026-12-07). IF-MIB with ifStackTable, BRIDGE-MIB, LLDP, LAG |
-| `synthetic-ap-switch/` | **SYNTHETIC**, from the MIBs: Six-port switch with three Aruba Instant access points (the `synthetic-aruba-instant` cluster) in its LLDP table, each with another form of port ID |
+| `synthetic-ap-switch/` | **SYNTHETIC**, from the MIBs: a six-port switch with three Aruba Instant access points (the `synthetic-aruba-instant` cluster) in its LLDP table, each with another form of port ID |
 | `synthetic-lldp/` | **SYNTHETIC**, hand-written from the MIBs: LLDP-MIB, Q-BRIDGE, ENTITY, LAG MIB, ipAddrTable |
 
 ### VMware ESXi (decision 0051, `esxi.go`)
@@ -85,11 +81,16 @@ the virtual controller's address, lists the whole cluster in AI-AP-MIB aiAccessP
 - **No virtual controller address set?** Then the source is the conductor's own address, and lists the cluster only while that
   access point is the conductor. With the address set, the source follows the role.
 - **A member read directly** gives itself alone (model and version from sysDescr) and merges with its cluster entry by MAC.
+- **MAC table:** not reported. Instant's Q-BRIDGE table holds Wi-Fi clients, on the radio's ifIndex, and the network behind the
+  uplink, mostly on port 0; neither is a device cabled to the access point. Radio interfaces (ifType 188) are wireless. No LLDP-MIB.
+- **Cables:** from the switch's LLDP, matched by the access point's MAC, address or name (`correlate`'s `aruba_test.go`). A member's own port
+  stays unknown. eth0's MAC is also on the bridge and on eth99, a port that is never up.
 - **Never read:** aiVirtualControllerKey, a secret.
 - **Scrubbing:** access point names → names, serials → serials, MACs in the table index → MACs.
 
 | Fixture | What |
 |---|---|
+| `aruba-instant-8.13/` | Three AP-515s on 8.13.0.0, v3 (SHA/AES), recorded 2026-12-28 with `snmpwalk` at the conductor and scrubbed; what its owner's masking had changed was put back first (`testdata/README.md`) |
 | `synthetic-aruba-instant/` | **SYNTHETIC**, hand-written from AI-AP-MIB: three AP-515s read at the conductor |
 
 ### UPSes and PDUs (M21, decision 0036, `power.go`)

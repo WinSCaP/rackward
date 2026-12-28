@@ -181,6 +181,21 @@ func TestArubaUplinksFromRouterOS(t *testing.T) {
 		"router-1:ether7-ap-03:? lldp 80")
 }
 
+// The recorded cluster (AP-515, Instant 8.13; it serves no LLDP-MIB) behind a
+// RouterOS router. The conductor's eth0 shares its MAC with its bridge and with
+// eth99, a port that is never up: a port ID that is only that MAC means eth0.
+func TestArubaUplinksRecorded(t *testing.T) {
+	r := run(t, recordedSNMP(t, "iap", "aruba-instant-8.13"), routerOS(t, map[string]string{"ip/neighbor.json": `[
+		{"interface":"ether2,bridge","mac-address":"02:00:00:00:00:07","interface-name":"02:00:00:00:00:07","discovered-by":"lldp"},
+		{"interface":"ether4,bridge","mac-address":"02:00:00:00:00:0B","interface-name":"02:00:00:00:00:0B","discovered-by":"lldp"},
+		{"interface":"ether7,bridge","mac-address":"02:00:00:00:00:0C","interface-name":"02:00:00:00:00:0C","discovered-by":"lldp"}]`}))
+	wantLinks(t, r,
+		"router-1:ether2-dev-01:eth0 lldp 80",
+		"router-1:ether4-dev-02:? lldp 80",
+		"router-1:ether7-dev-03:? lldp 80")
+	noSuggestions(t, r)
+}
+
 // With SNMP off on the access points nothing reports them as devices. The
 // router's ARP table lists them as clients, and its LLDP still places those.
 func TestArubaUplinksWithoutSNMP(t *testing.T) {

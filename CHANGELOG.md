@@ -9,7 +9,9 @@ source carries; set it to the new number with the release's section.
 ## Unreleased
 
 - **Aruba Instant access points over SNMP.** Point an SNMP source at the virtual controller's address (or the conductor's own, when none is set) and every access point of the cluster shows as its own device, with name, model, serial,
-  firmware, processor, memory, uptime and status. Written from Aruba's MIB, not tried on a real cluster yet.
+  firmware, processor, memory, uptime and status. Checked against a read-out of three AP-515s on 8.13.
+- **Cables to a RouterOS router land on the port.** RouterOS announces itself once per VLAN and once for the port. The map now always picks the port, so an Aruba access point shows on the
+  router port it is plugged into and not on a VLAN or the bridge.
 
 ## v1.27.1 — 2026-12-28
 

@@ -333,6 +333,18 @@ func (s *state) resolvePort(id string, n model.Neighbor) string {
 		}
 	}
 	if m := model.MustMAC(n.PortID); m != "" {
+		// A device can have its uplink's MAC on other interfaces too (an Aruba
+		// access point: on its bridge and an unused port). The one port that is
+		// up is where the cable is.
+		var up []*model.Interface
+		for _, i := range s.ifaces[id] {
+			if i.MAC == m && i.Name != "" && i.Kind.IsPhysical() && i.OperUp {
+				up = append(up, i)
+			}
+		}
+		if len(up) == 1 {
+			return up[0].Name
+		}
 		if i, ok := s.ifByMAC[m]; ok && i.DeviceID == id && i.Name != "" {
 			return i.Name
 		}
