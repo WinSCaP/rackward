@@ -8,8 +8,9 @@ source carries; set it to the new number with the release's section.
 
 ## Unreleased
 
-- **Aruba Instant access points** have a form and a step-by-step guide of their own under Sources → Network (setup guide §9c): one source shows every access point of the cluster, read over
-  SNMP with a v3 user or a read-only community. Written from Aruba's documentation; not yet tried on real access points.
+- **Aruba Instant access points over SNMP.** Point an SNMP source at the virtual controller's address (or the conductor's own, when none is set) and every access point of the cluster shows as its own device, with name, model, serial,
+  firmware, processor, memory, uptime and status. Written from Aruba's MIB, not tried on a real cluster yet.
+- **Aruba Instant has its own form and step-by-step guide** under Sources → Network (setup guide §9c), with a v3 user or a read-only community. Written from Aruba's documentation.
 
 ## v1.27.1 — 2026-12-28
 

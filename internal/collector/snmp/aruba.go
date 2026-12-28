@@ -25,7 +25,7 @@ type instantAP struct {
 // one that answers: the conductor role moves between access points.
 func (a *instantAP) key() string { return "ap:" + a.mac }
 
-// arubaModel reads "315" out of "ArubaOS (MODEL: 315), Version 8.6.0.4-8.6.0.4".
+// arubaModel reads "515" out of "ArubaOS (MODEL: 515), Version 8.6.0.4-8.6.0.4".
 func arubaModel(descr string) string {
 	_, s, ok := strings.Cut(descr, "(MODEL: ")
 	if !ok {
@@ -37,13 +37,14 @@ func arubaModel(descr string) string {
 
 // arubaVersion is the firmware version: the virtual controller's, which has
 // the build number, else sysDescr's. Aruba writes it as "8.6.0.4-8.6.0.4_74969";
-// the first half is left out when it only repeats the second.
+// the first half is left out when it only repeats the second, and so is what
+// follows a space (the release type, "8.13.0.0 LSR").
 func arubaVersion(w Walk, descr string) string {
 	v := strings.TrimSpace(w.Text(aiVirtualControllerVersion))
 	if v == "" {
 		_, v, _ = strings.Cut(firstLine(descr), "Version ")
-		v = strings.TrimSpace(v)
 	}
+	v, _, _ = strings.Cut(strings.TrimSpace(v), " ")
 	if a, b, ok := strings.Cut(v, "-"); ok && (b == a || strings.HasPrefix(b, a+"_")) {
 		return b
 	}
