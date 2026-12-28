@@ -290,11 +290,12 @@ type Collectors struct {
 	Arcane   []DockerManager `yaml:"arcane"`
 	Dockhand []DockerManager `yaml:"dockhand"`
 	// DNS and DHCP servers (M15, decision 0030).
-	Pihole     []Pihole     `yaml:"pihole"`
-	AdGuard    []AdGuard    `yaml:"adguard"`
-	Technitium []Technitium `yaml:"technitium"`
-	Kea        []Kea        `yaml:"kea"`
-	SNMP       []SNMP       `yaml:"snmp"`
+	Pihole      []Pihole      `yaml:"pihole"`
+	AdGuard     []AdGuard     `yaml:"adguard"`
+	Technitium  []Technitium  `yaml:"technitium"`
+	TelltaleDNS []TelltaleDNS `yaml:"telltaledns"`
+	Kea         []Kea         `yaml:"kea"`
+	SNMP        []SNMP        `yaml:"snmp"`
 	// Reverse proxies and tunnels (M11, decision 0025).
 	Caddy      []Caddy      `yaml:"caddy"`
 	NPM        []NPM        `yaml:"npm"`
@@ -570,6 +571,13 @@ type Technitium struct {
 	Token  string `yaml:"token"`
 }
 
+// TelltaleDNS is a TelltaleDNS node, read with an API token of scope read
+// (setup guide §5d).
+type TelltaleDNS struct {
+	Common `yaml:",inline"`
+	Token  string `yaml:"token"`
+}
+
 // Kea is an ISC Kea DHCPv4 server, by itself (Kea 3) or through 2.x's Control Agent (setup
 // guide §5d). Username / password only when the agent has basic auth on.
 type Kea struct {
@@ -636,6 +644,9 @@ type AlertRule struct {
 	// waiting for a fresh look or other problems to group with (critical
 	// services). Pair it with match.device / match.service.
 	Immediate bool `yaml:"immediate"`
+	// Remind: tell again this often about a problem that is still open and not
+	// acknowledged (decision 0173). 0 = never.
+	Remind time.Duration `yaml:"remind"`
 }
 
 // DefaultCooldown applies to rules that don't set one.
