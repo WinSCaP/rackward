@@ -249,7 +249,7 @@ func matchDevice(rawURL string, inv Inventory) (string, int64) {
 		return "", 0
 	}
 	for _, v := range inv.Services {
-		if v.DeviceID == dev && v.Port == port {
+		if v.OnPort(dev, port) {
 			return dev, v.ID
 		}
 	}
@@ -732,6 +732,13 @@ func (b *builder) place(r Request) placed {
 			pl.reason = "FileFlows failed to process " + path.Base(f.Rel)
 		}
 		return pl
+	}
+	// Everything that aired is here and Seerr sees it in the media server; it calls a season done only after its last
+	// episode (issue 39).
+	// The media server's own list, where it was read, can say that some of them aren't there after all.
+	pi, read := s.PlexItems[r.itemKey()]
+	if r.Type == "tv" && r.MediaState == 4 && it.Next.After(b.now) && (!read || pi.Playable && (pi.Episodes == 0 || pi.Episodes >= it.Files)) {
+		return placed{stage: StageUnreleased, app: arr.Name, progress: -1, detail: "up to date, next episode on " + it.Next.Local().Format("2 Jan")}
 	}
 	if len(players) == 0 {
 		return placed{stage: StageAdding, app: r.App, progress: -1, detail: "waiting for Seerr to see it in the media server"}
