@@ -401,7 +401,7 @@ func Parse(name, host string, raw collector.Raw) (*collector.Snapshot, error) {
 	}
 
 	for _, n := range neigh {
-		local := localPort(n.Interface, known, bondOf)
+		local := localPort(n.Interface, known, index, bondOf)
 		if local == "" {
 			snap.Warnf("ip/neighbor: entry on unknown interface %q", n.Interface)
 			continue
@@ -445,16 +445,23 @@ func Parse(name, host string, raw collector.Raw) (*collector.Snapshot, error) {
 }
 
 // localPort picks the physical port from ip/neighbor's "interface", which can
-// list several ("sfp-sfpplus1,bridge"). A bond member beats its bond.
-func localPort(s string, known map[string]bool, bondOf map[string]string) string {
-	var best string
+// list several ("sfp-sfpplus1,bridge"), in any order: a bond member beats
+// another port (phys), and a port beats a bond, bridge or VLAN.
+func localPort(s string, known map[string]bool, phys map[string]int, bondOf map[string]string) string {
+	best, rank := "", 0
 	for _, p := range strings.Split(s, ",") {
 		p = strings.TrimSpace(p)
 		if !known[p] {
 			continue
 		}
-		if _, member := bondOf[p]; member || best == "" {
-			best = p
+		r := 1
+		if _, member := bondOf[p]; member {
+			r = 3
+		} else if phys[p] > 0 {
+			r = 2
+		}
+		if r > rank {
+			best, rank = p, r
 		}
 	}
 	return best

@@ -32,7 +32,7 @@ lets through (decision 0006).
 - Kind `switch` for CRS/CSS models (MikroTik's switch lines), otherwise `router`.
 - Clients: `ip/arp` through `Snapshot.AddClients`, without the interfaces of the list `WAN` (`interface/list/member`), else those of the default route (`ip/route`); names from
   `ip/dhcp-server/lease`. Aged entries need the MAC in `interface/bridge/host`.
-- `ip/neighbor.interface` can list several (`sfp-sfpplus13,bond1,bridge`): a bond member beats its bond.
+- `ip/neighbor.interface` can list several (`sfp-sfpplus13,bond1,bridge`): a bond member beats its bond, and a port beats the bridge or a VLAN, in any order.
 
 ## Assumptions to verify on a live device
 - With LLDP on a bond slave, `interface` names the member, not just the bond.

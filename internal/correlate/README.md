@@ -53,6 +53,8 @@ MAC and the device has one physical port". Never labels.
 - Switch's own MACs (per-port and bridge MAC) are not downstream devices.
 - Uplink ports carry every MAC — no FDB inference on ports with LLDP/LACP evidence.
 - VMs bridged on a host share the host's uplink in FDB; virtual MACs are not physical devices.
+- RouterOS announces itself over LLDP once per VLAN interface and once for the port, all over one cable
+  (`TestArubaUplinksFromRouterOS`): the port wins over the VLANs and the bridge, on either end.
 - Self-neighbours (lldpd over Proxmox `fwpr*`/`fwln*`): dropped, noted.
 - Switch↔switch FDB with a third switch in between: not linked (`TestFDBSwitchToSwitch`).
 
