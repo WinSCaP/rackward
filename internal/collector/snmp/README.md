@@ -80,11 +80,14 @@ the virtual controller's address, lists the whole cluster in AI-AP-MIB aiAccessP
 - **No virtual controller address set?** Then the source is the conductor's own address, and lists the cluster only while that
   access point is the conductor. With the address set, the source follows the role.
 - **A member read directly** gives itself alone (model and version from sysDescr) and merges with its cluster entry by MAC.
+- **MAC table:** not reported. Instant's Q-BRIDGE table holds Wi-Fi clients, on the radio's ifIndex, and the network behind the
+  uplink, mostly on port 0; neither is a device cabled to the access point. Radio interfaces (ifType 188) are wireless. No LLDP-MIB.
 - **Never read:** aiVirtualControllerKey, a secret.
 - **Scrubbing:** access point names → names, serials → serials, MACs in the table index → MACs.
 
 | Fixture | What |
 |---|---|
+| `aruba-instant-8.13/` | Three AP-515s on 8.13.0.0, v3 (SHA/AES), recorded 2026-12-28 with `snmpwalk` at the conductor and scrubbed; what its owner's masking had changed was put back first (`testdata/README.md`) |
 | `synthetic-aruba-instant/` | **SYNTHETIC**, hand-written from AI-AP-MIB: three AP-515s read at the conductor |
 
 ### UPSes and PDUs (M21, decision 0036, `power.go`)

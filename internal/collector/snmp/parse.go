@@ -79,6 +79,9 @@ func Parse(name string, raw collector.Raw) (*collector.Snapshot, error) {
 		return n
 	}
 	bridge := bridgePorts(w)
+	if q.instant {
+		instantRadios(w, byIndex)
+	}
 	for bp, n := range bridge {
 		bridge[bp] = at(n)
 	}
@@ -86,6 +89,9 @@ func Parse(name string, raw collector.Raw) (*collector.Snapshot, error) {
 	vlans(w, bridge, byIndex)
 
 	fdb, extra := macTable(w, bridge, byIndex)
+	if q.instant {
+		fdb, extra = nil, nil // Wi-Fi clients and what is behind the uplink: no cables (decision 0169)
+	}
 	if q.esxi { // a hypervisor; its vSwitches serve no BRIDGE-MIB anyway
 		dev.Kind = model.KindServer
 	} else if q.instant { // an access point, though it bridges
