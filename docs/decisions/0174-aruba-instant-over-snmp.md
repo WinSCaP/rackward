@@ -1,4 +1,4 @@
-# 0169 — Aruba Instant over SNMP, as a quirk of the snmp collector
+# 0174 — Aruba Instant over SNMP, as a quirk of the snmp collector
 Status: accepted
 Date: 2026-12-28
 Amends: 0017 (the snmp collector)

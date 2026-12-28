@@ -278,7 +278,10 @@ type Service struct {
 	URL       string `json:"url,omitempty"`
 	// Addr is where the port answers when that is neither the device's own address nor its host's: an app of a cluster, on
 	// one of the cluster's nodes or its load balancer's address (decision 0143).
-	Addr   string `json:"addr,omitempty"`
+	Addr string `json:"addr,omitempty"`
+	// Inner is a container's own port when its host publishes it under another number: what a reverse proxy on the same
+	// Docker network asks (decision 0169). 0 = the same, or not known.
+	Inner  int    `json:"inner,omitempty"`
 	Source string `json:"source"`
 }
 
@@ -381,6 +384,10 @@ type Health struct {
 	Detail map[string]any `json:"detail,omitempty"`
 	Source string         `json:"source"`
 
+	// Partial: the source read this item, but not all it is judged by (a disk's SMART values). Not stored: diff keeps
+	// the last warning then, so it isn't sent again once the rest is read.
+	Partial bool `json:"-"`
+
 	// Yields: when another source reports the same item (a Proxmox host's own
 	// disk list), that one counts (decision 0156).
 	Yields bool `json:"yields,omitempty"`
@@ -411,6 +418,9 @@ type Route struct {
 	Port     int    `json:"port,omitempty"`
 	Protocol string `json:"protocol,omitempty"`
 }
+
+// ProxyKubernetes is the Proxy of a cluster's own names.
+const ProxyKubernetes = "kubernetes"
 
 // LoginNone is a Route's Login when its proxy lets everyone through.
 const LoginNone = "none"
@@ -605,7 +615,7 @@ type NameHint struct {
 type DNSServer struct {
 	DeviceKey string `json:"device_key,omitempty"`
 	DeviceID  string `json:"device_id,omitempty"` // set by correlate
-	Kind      string `json:"kind"`                // pihole | adguard | technitium | kea
+	Kind      string `json:"kind"`                // pihole | adguard | technitium | telltaledns | kea
 	Source    string `json:"source"`
 	Version   string `json:"version,omitempty"`
 

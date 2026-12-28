@@ -16,7 +16,8 @@ type HealthItem struct {
 	ReadAt       time.Time `json:"read_at"` // last fresh read
 }
 
-// unseenKeep: how long a VM's disks stay as last read when its guest agent stops answering (decision 0091).
+// unseenKeep: how long a VM's disks stay as last read when its guest agent stops answering (decision 0091), and a
+// drive in trouble when its SMART values can't be read.
 const unseenKeep = 24 * time.Hour
 
 // HealthSubject is the event subject of a health item.
@@ -26,13 +27,15 @@ func HealthSubject(deviceID string, h *model.Health) string {
 
 // health merges the cycle's fresh health reads into the stored items:
 //   - a device + source with a fresh read gets exactly the items read now
-//     (an item missing from the read is dropped);
+//     (an item missing from the read is dropped, but after unseenKeep only when
+//     another source of that kind has the device too and wasn't due);
 //   - every other stored item is kept as it was (health is read every
 //     schedule.health, and a failed collector reads nothing);
 //   - status changes are events: → degraded = health_degraded, ok/unknown →
 //     warning = health_warning, degraded/warning → better = health_ok.
 //     a guest that can't be seen into for a while (it restarts) keeps what was
 //     last read inside it for unseenKeep, so the same warning isn't sent twice;
+//     a drive in trouble that can't be judged for a while (it sleeps) stays as it was the same way;
 //     A new item that's already warning/degraded raises its event too;
 //     unknown never does. Backup items raise none: backup_failed and
 //     backup_missing cover them (M18).
@@ -42,6 +45,13 @@ func (d *differ) health(next *State) {
 		cid, src, _ := strings.Cut(k, "|")
 		if id, ok := d.mapping[cid]; ok {
 			fresh[id+"|"+src] = true
+		}
+	}
+	partly := map[string]bool{}
+	for _, k := range d.res.HealthPartly {
+		cid, src, _ := strings.Cut(k, "|")
+		if id, ok := d.mapping[cid]; ok {
+			partly[id+"|"+src] = true
 		}
 	}
 	prev := map[string]*HealthItem{}
@@ -67,6 +77,11 @@ func (d *differ) health(next *State) {
 		}
 		h.DeviceID = id
 		k := id + "|" + h.Key()
+		if p := prev[k]; !seen[k] && d.unjudged(p, &h) {
+			seen[k] = true
+			next.Health = append(next.Health, *p)
+			continue
+		}
 		if seen[k] || h.Yields && d.better(prev[k], &h) && !fresh[id+"|"+prev[k].Source] {
 			continue // another source says it, now or when its health was last due
 		}
@@ -84,8 +99,11 @@ func (d *differ) health(next *State) {
 		next.Health = append(next.Health, n)
 	}
 	for _, p := range d.prev.Health {
-		k := p.DeviceID + "|" + p.Key()
-		if seen[k] || fresh[p.DeviceID+"|"+p.Source] || d.next[p.DeviceID] == nil {
+		k, at := p.DeviceID+"|"+p.Key(), p.DeviceID+"|"+p.Source
+		if seen[k] || d.next[p.DeviceID] == nil {
+			continue
+		}
+		if fresh[at] && (!partly[at] || d.o.Now.Sub(p.ReadAt) >= unseenKeep) {
 			continue
 		}
 		next.Health = append(next.Health, p)
@@ -97,6 +115,16 @@ func (d *differ) health(next *State) {
 		}
 		return strings.Compare(a.Key(), b.Key())
 	})
+}
+
+// unjudged reports whether a drive that was in trouble not long ago can't be told to be better now: its source has no
+// verdict this time, or didn't get the values the warning came from.
+func (d *differ) unjudged(p *HealthItem, h *model.Health) bool {
+	if p == nil || h.Kind != model.HealthDisk || p.Source != h.Source || d.o.Now.Sub(p.ReadAt) >= unseenKeep {
+		return false
+	}
+	return h.Status == model.HealthUnknown && p.Status.Rank() >= model.HealthWarning.Rank() ||
+		h.Partial && p.Status == model.HealthWarning && h.Status.Rank() < p.Status.Rank()
 }
 
 // better reports whether the stored item p is another kind of source's own,
