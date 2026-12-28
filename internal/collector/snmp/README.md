@@ -99,9 +99,10 @@ AI-AP-MIB tables are empty.
   which access point (aiWlanTable), and the radio: a radio's BSSIDs count up from its MAC. The access point's address
   in the client's row is only the fallback. A client on neither is a device without an access point, and a warning.
 - **Signal** = the radio's noise floor + the client's signal-to-noise ratio: the MIB has no signal of its own. Without
-  either it is 0, not known. Some versions write the noise floor without its minus.
-- **Rates:** the MIB describes them from the client's side ("transmit rate of client"), so its Tx is our Rx. Not yet
-  checked on a real access point.
+  either it is 0, not known. The noise floor comes without its minus (AP-515, 8.13.0.0).
+- **Rates:** Tx is to the client, Rx from it. The MIB says "transmit rate of client", but on a real cluster (AP-515,
+  8.13.0.0) idle clients have an Rx rate of 1 or 6 Mbps, what their power-save frames go at, and Android and Linux clients far more Tx than
+  Rx bytes.
 - **Scrubbing:** a radio's BSSIDs get fakes that still count up from the radio's, so a scrubbed recording keeps each client
   on its radio.
 - The name of a client can be a person's user name (802.1X). SSID names aren't read.
