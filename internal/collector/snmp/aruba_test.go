@@ -43,7 +43,7 @@ func deviceNamed(t *testing.T, s *collector.Snapshot, name string) model.Device 
 	return model.Device{}
 }
 
-// A cluster read at its virtual controller: three access points, each with
+// A cluster read at its conductor: three access points, each with
 // its own identity and use (SYNTHETIC fixture).
 func TestParseArubaInstant(t *testing.T) {
 	s := load(t, instantFixture)
@@ -56,13 +56,13 @@ func TestParseArubaInstant(t *testing.T) {
 		used                  int64
 		uptime                float64
 	}{
-		{"ap-01", "02:00:00:00:31:01", "10.0.0.21", "SN-SYN-3151", 9, 300000000, 865175},
-		{"ap-02", "02:00:00:00:31:02", "10.0.0.22", "SN-SYN-3152", 5, 260000000, 1220178},
-		{"ap-03", "02:00:00:00:31:03", "10.0.0.23", "SN-SYN-3153", 6, 280000000, 1646526},
+		{"ap-01", "02:00:00:00:31:01", "10.0.0.21", "SN-SYN-5151", 9, 300000000, 865175},
+		{"ap-02", "02:00:00:00:31:02", "10.0.0.22", "SN-SYN-5152", 5, 260000000, 1220178},
+		{"ap-03", "02:00:00:00:31:03", "10.0.0.23", "SN-SYN-5153", 6, 280000000, 1646526},
 	} {
 		d := deviceNamed(t, s, want.name)
-		if d.Key != "ap:"+want.mac || d.Kind != model.KindAP || d.Vendor != "Aruba" || d.Model != "315" || d.Serial != want.serial ||
-			d.OS != "Aruba Instant" || d.OSVersion != "8.6.0.4_74969" || d.MgmtIP != want.ip || d.Status != model.StatusUp ||
+		if d.Key != "ap:"+want.mac || d.Kind != model.KindAP || d.Vendor != "Aruba" || d.Model != "515" || d.Serial != want.serial ||
+			d.OS != "Aruba Instant" || d.OSVersion != "8.13.0.0_93127" || d.MgmtIP != want.ip || d.Status != model.StatusUp ||
 			!slices.Equal(d.MACs, []string{want.mac}) || d.Source != Kind {
 			t.Errorf("%s: %+v", want.name, d)
 		}
@@ -148,9 +148,10 @@ func TestArubaInstantConductor(t *testing.T) {
 			t.Errorf("%s: %d devices, ports on %s, want %s", name, len(s.Devices), e.DeviceKey, c.want)
 		}
 	}
-	s := instantWalk(t, func(w Walk, _ collector.Raw) {
+	s := instantWalk(t, func(w Walk, raw collector.Raw) {
 		noMACs(w)
 		delete(w, aiMasterIPAddress)
+		raw[TargetFile] = []byte("ap.example\n")
 	})
 	if len(s.Devices) != 4 || len(s.Warnings) != 1 || !strings.Contains(s.Warnings[0], "Aruba Instant") {
 		t.Errorf("nothing says which one answered: %d devices, warnings %v", len(s.Devices), s.Warnings)
@@ -159,19 +160,18 @@ func TestArubaInstantConductor(t *testing.T) {
 
 // An access point that isn't the conductor has an empty table: it is itself.
 func TestArubaInstantMember(t *testing.T) {
-	s := instantWalk(t, func(w Walk, raw collector.Raw) {
+	s := instantWalk(t, func(w Walk, _ collector.Raw) {
 		for k := range w {
 			if strings.HasPrefix(k, ".1.3.6.1.4.1.14823.") {
 				delete(w, k)
 			}
 		}
-		raw[TargetFile] = []byte("10.0.0.21\n")
 	})
 	if len(s.Devices) != 1 || len(s.Usage) != 0 || len(s.Warnings) != 0 {
 		t.Fatalf("devices %+v usage %v warnings %v", s.Devices, s.Usage, s.Warnings)
 	}
-	if d := s.Devices[0]; d.Kind != model.KindAP || d.Vendor != "Aruba" || d.Model != "315" || d.OS != "Aruba Instant" ||
-		d.OSVersion != "8.6.0.4" || d.MgmtIP != "10.0.0.21" {
+	if d := s.Devices[0]; d.Kind != model.KindAP || d.Vendor != "Aruba" || d.Model != "515" || d.OS != "Aruba Instant" ||
+		d.OSVersion != "8.13.0.0" || d.MgmtIP != "10.0.0.21" {
 		t.Errorf("member: %+v", d)
 	}
 }
@@ -200,7 +200,7 @@ func TestArubaInstantClusterAndMember(t *testing.T) {
 		t.Fatalf("devices: %+v", res.Devices)
 	}
 	for _, d := range res.Devices {
-		if want := d.Serial == "SN-SYN-3152"; slices.Contains(d.Sources, "member") != want {
+		if want := d.Serial == "SN-SYN-5152"; slices.Contains(d.Sources, "member") != want {
 			t.Errorf("%s: sources %v", d.Name, d.Sources)
 		}
 	}
@@ -212,6 +212,7 @@ func TestArubaVersion(t *testing.T) {
 		"8.6.0.4-8.6.0.4":         "8.6.0.4",
 		"6.4.4.8-4.2.4.16_67507":  "6.4.4.8-4.2.4.16_67507", // two different numbers: keep both
 		"8.6.0.4-8.6.0.40_123456": "8.6.0.4-8.6.0.40_123456",
+		"8.13.0.0 LSR":            "8.13.0.0",
 	} {
 		w := Walk{aiVirtualControllerVersion: {Type: 's', Bytes: []byte(in)}}
 		if got := arubaVersion(w, ""); got != want {
@@ -233,7 +234,7 @@ func TestScrubArubaInstant(t *testing.T) {
 	}
 	w[".1.3.6.1.4.1.14823.2.3.3.1.1.1.0"] = Value{Type: 's', Bytes: []byte("the-cluster-key")}
 	out := string(Scrub(w, fakeMapper{}).Encode())
-	for _, real := range []string{"the-cluster-key", "ap-01", "SN-SYN-3151", "10.0.0.22", ".2.0.0.0.49.2 "} {
+	for _, real := range []string{"the-cluster-key", "ap-01", "SN-SYN-5151", "10.0.0.22", ".2.0.0.0.49.2 "} {
 		if strings.Contains(out, real) {
 			t.Errorf("%q survived the scrub", real)
 		}
