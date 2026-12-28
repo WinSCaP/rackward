@@ -540,7 +540,7 @@ var guides = map[string]kindInfo{
 		}},
 	"aruba_iap": {Category: "network",
 		Short: "Aruba Instant access points, over SNMP",
-		Adds:  "Every access point of an Aruba Instant cluster from one source: name, model, serial, address, MAC, firmware, CPU, memory, uptime and whether it is up, its radios (channel, power, airtime in use) and the Wi-Fi clients on it with their signal. For the one that answers also its ports, and its LLDP neighbours when it serves them.",
+		Adds:  "Every access point of an Aruba Instant cluster from one source: name, model, serial, address, MAC, firmware, CPU, memory, uptime and whether it is up, its radios (channel, power, airtime in use) and the Wi-Fi clients on it with their signal. For the one that answers also its ports.",
 		Guide: Guide{
 			Needs: []string{
 				"Access points on Aruba Instant 8.x (Instant mode, one of them the virtual controller). Not AOS 10, and not access points run by a mobility controller.",
@@ -570,7 +570,7 @@ var guides = map[string]kindInfo{
 				"Only one access point shows: another one is conductor now, or the address is a member's own. Only the conductor has the list of all of them. Use its address, or set a Virtual Controller IP. A member read by itself has no serial, CPU, memory or uptime.",
 				"Radios that are down and a third radio (it can be 6 GHz) are left out, and so are the names of your Wi-Fi networks.",
 				"On Wi-Fi with a login per person (802.1X), a client's name can be that person's user name.",
-				"The ports of the other access points aren't read. For their cables, add the switch or router they are plugged into (a MikroTik with RouterOS, for one), with LLDP on.",
+				"No cables: Instant gives no LLDP neighbours over SNMP. Add the switch or router the access points are plugged into (a MikroTik with RouterOS, for one), with LLDP on. The ports of the access points that don't answer aren't read either.",
 				"Access points managed by Aruba Central: set SNMP in Central (Access Points → Config → Show Advanced → System → SNMP), not on the access point.",
 				"Prefer the command line? Setup guide §9c has the command (snmp-server user), not tried on a real access point yet.",
 				"The menus are those of Instant 8.12. Before 8.4 or so, the same settings are under System → Show advanced options → Monitoring.",

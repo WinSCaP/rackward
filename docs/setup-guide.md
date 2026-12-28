@@ -106,7 +106,7 @@ proving it works *and* that it really is read-only, and adding it to the config.
 | LLDP-MIB, Q-BRIDGE (§9) | lldpd on Debian 13 through net-snmp, for LLDP-MIB | ✅ LLDP-MIB: a neighbour with its name and ports (2026-12-28). ⚠️ Q-BRIDGE: written from the MIB (synthetic fixture); no lab device serves it |
 | VMware ESXi over SNMP (§9b) | ESXi 6.7 U3 (mini PC, 4 VMs), ESXi 8.0 U3 (nested under VMware Workstation, 1 VM) | ✅ every step in §9b: v3 user by `esxcli`, VMs with MACs and port groups, hardware, datastores and OSDATA with sizes matching `esxcli storage filesystem list`, a SET ignored (8.0), firewall limited to one address (8.0) (2026-12-02). VMs on the map behind a switch port: not checked (no switch read in that network) |
 | Junos EX over SNMP (§9) | 2× EX2200-C-12P-2G, Junos 12.3R12, non-ELS (v2c), reported by a contributor | ⚠️ two switches shown as two devices, four cables as four links (two LAG members under `ae0`) with the name rule (2026-12-03). The ifStackTable path and the chassis-ID veto (decision 0058) are not yet checked on a live Junos switch |
-| Aruba Instant over SNMP (§9c) | 3 × Aruba 515, Instant 8.13.0.0 (a user's), read at the conductor | ⚠️ v3 with SHA and AES answers, and lists the names of all three access points (2026-12-28). The rest is written from Aruba's documentation and MIB (synthetic fixtures) |
+| Aruba Instant over SNMP (§9c) | 3 × Aruba 515, Instant 8.13.0.0 (a user's), read at the conductor | ⚠️ v3 with SHA and AES answers, and lists all three access points with name, model, serial, CPU, memory, uptime and status, their radios and their Wi-Fi clients; no LLDP-MIB (`snmpwalk`, 2026-12-28). Not yet read by Rackward itself; the menus are from Aruba's documentation |
 | Devices and cables added by hand, suggestions (§9a) | dev lab | ✅ a suggested port accepted, a dumb switch added and cabled in the UI (2026-11-22) |
 | Unraid (§6a) | — | ⚠️ written from the Unraid API's GraphQL schema (synthetic fixtures); no Unraid server in the lab |
 | Synology (§6b) | — | ⚠️ written from DSM 7 Web API answers recorded by py-synologydsm-api (synthetic fixtures); no Synology in the lab |
@@ -1974,7 +1974,7 @@ Not for AOS 10, and not for access points run by a mobility controller. They are
 | AI-AP-MIB aiRadioTable | each radio: channel, width, power, airtime in use, number of clients |
 | AI-AP-MIB aiWlanTable, aiClientTable | the Wi-Fi clients: name, IP address, access point, band, channel, signal and rates. When one moves to another access point, Rackward can say so (alert "A device moves to another Wi-Fi access point", §12) |
 | AI-AP-MIB (virtual controller) | the cluster's firmware version, shown on each access point; which one is conductor |
-| The standard tables of §9 | for the access point that answers: its ports with link and speed, and LLDP neighbours when it serves them. Which of these a 515 serves isn't known yet |
+| The standard tables of §9 | for the access point that answers: its ports with link and speed, and its MAC table. On 8.13.0.0 there is no LLDP-MIB (`No Such Object`), so no neighbours |
 
 The same MIB also holds the virtual controller's key: Rackward never asks for it.
 
@@ -2063,8 +2063,8 @@ With a community instead: `version: v2c` and `community: ${RACKWARD_SNMP_COMMUNI
   worked out from the radio's noise floor and the client's signal-to-noise ratio. On a network with a login per person
   (802.1X), a client's name can be that person's user name.
 - A member added as a source of its own is joined with its entry from the cluster by MAC, so it doesn't show twice.
-- The ports of the other access points aren't read. For their cables, add the switch or router they are plugged
-  into, with LLDP on (RouterOS: §4): it names the access point on each port.
+- **Cables** come from the other end: Instant gives no LLDP neighbours over SNMP. Add the switch or router the access points
+  are plugged into, with LLDP on (RouterOS: §4). The ports of the access points that don't answer aren't read either.
 - An access point that is down stays listed as down, without CPU, memory and uptime.
 
 ---
