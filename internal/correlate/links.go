@@ -371,7 +371,8 @@ func (s *state) logical(id, port string) bool {
 // ends that agree on ports → 100; anything left → 80.
 func (s *state) pairLLDP(all []obs) []cand {
 	// Dedupe (same reporter port → same neighbour). RouterOS announces itself
-	// once per VLAN and once for the port, all over one cable: the port wins.
+	// once per VLAN and once for the port, all over one cable: the port wins,
+	// also over a VLAN the router itself doesn't list.
 	onPort := map[string]bool{} // reporter → neighbour seen on a real port
 	for _, o := range all {
 		if !s.logical(o.dev, o.port) {
@@ -388,7 +389,7 @@ func (s *state) pairLLDP(all []obs) []cand {
 		if i, ok := seen[k]; !ok {
 			seen[k] = len(list)
 			list = append(list, o)
-		} else if s.logical(o.rdev, list[i].rport) && o.rport != "" && !s.logical(o.rdev, o.rport) {
+		} else if (list[i].rport == "" || s.logical(o.rdev, list[i].rport)) && o.rport != "" && !s.logical(o.rdev, o.rport) {
 			list[i] = o
 		}
 	}

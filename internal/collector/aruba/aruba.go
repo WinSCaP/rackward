@@ -1,6 +1,6 @@
 // Package aruba reads an Aruba Instant cluster over SSH (decision 0175), for
 // what its SNMP agent doesn't have (decision 0174, collector/snmp): the
-// configuration and the access points' own logs.
+// configuration, the access points' own logs, and what each one is plugged into.
 //
 // Read-only: only the show commands in commands are ever sent, and the guide
 // uses Instant's View Only account.
@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -31,9 +32,17 @@ const (
 	cmdAPs    = "show aps"
 	cmdConfig = "show running-config"
 	cmdLog    = "show log system"
+	cmdLLDP   = "show ap debug lldp neighbor"
+	cmdLLDP0  = "show ap debug lldp neighbor interface eth0 detail"
+	cmdLLDP1  = "show ap debug lldp neighbor interface eth1 detail"
 )
 
-var commands = []string{cmdAPs, cmdConfig, cmdLog}
+var commands = []string{cmdAPs, cmdConfig, cmdLog, cmdLLDP, cmdLLDP0, cmdLLDP1}
+
+var lldpDetails = []struct{ port, cmd string }{{"eth0", cmdLLDP0}, {"eth1", cmdLLDP1}}
+
+// How many access points are read at once.
+const readers = 4
 
 // Raw files.
 const (
@@ -70,20 +79,21 @@ type Collector struct {
 	now              func() time.Time
 
 	// Every login is a line in the access point's log, so a cycle's visit also
-	// brings the log, and FetchLogs uses that instead of logging in again.
-	mu       sync.Mutex
-	last     *visit
-	logsAt   time.Time // the visit whose log FetchLogs returned last
-	logsNote string    // what that read had to leave out
+	// brings the logs, and FetchLogs uses that instead of logging in again.
+	mu     sync.Mutex
+	last   *visit
+	logsAt time.Time // the visit whose logs FetchLogs returned last
 }
 
-// visit is what one login to the conductor brought back.
+// visit is what one login to every access point brought back.
 type visit struct {
 	at      time.Time
 	aps     string
 	config  string // masked
-	log     string
 	missing []string
+	// By address. An access point that couldn't be read is in unread instead.
+	logs, lldp map[string]string
+	unread     []string
 }
 
 // New builds a collector from its config entry.
@@ -135,20 +145,36 @@ func (c *Collector) Fetch(ctx context.Context) (collector.Raw, error) {
 	if v.config != "" {
 		raw[FileConfig] = []byte(v.config)
 	}
-	if len(v.missing) > 0 {
-		raw[FileMissing] = []byte(strings.Join(v.missing, "\n") + "\n")
+	for ip, text := range v.lldp {
+		raw[LLDPFile(ip)] = []byte(text)
+	}
+	if missing := slices.Concat(v.missing, v.unread); len(missing) > 0 {
+		raw[FileMissing] = []byte(strings.Join(missing, "\n") + "\n")
 	}
 	return raw, nil
 }
 
-// visit logs in once and reads everything the conductor has.
+// visit logs in once to every access point: the conductor has the cluster's
+// list and configuration, and each has its own log and neighbours.
 func (c *Collector) visit(ctx context.Context) (*visit, error) {
+	v, err := c.visitConductor(ctx)
+	if err != nil {
+		return nil, err
+	}
+	c.visitMembers(ctx, v)
+	c.mu.Lock()
+	c.last = v
+	c.mu.Unlock()
+	return v, nil
+}
+
+func (c *Collector) visitConductor(ctx context.Context) (*visit, error) {
 	s, err := c.dial(ctx, c.host)
 	if err != nil {
 		return nil, err
 	}
 	defer s.close()
-	v := &visit{at: c.now()}
+	v := &visit{at: c.now(), logs: map[string]string{}, lldp: map[string]string{}}
 	if v.aps, err = s.run(cmdAPs); err != nil {
 		return nil, err
 	}
@@ -164,13 +190,67 @@ func (c *Collector) visit(ctx context.Context) (*visit, error) {
 	if v.config, err = maskConfig(first, second); err != nil {
 		v.missing = append(v.missing, cmdConfig+": "+err.Error())
 	}
-	if v.log, err = s.run(cmdLog); err != nil {
+	self := c.self(v.aps)
+	if v.logs[self], v.lldp[self], err = s.readOwn(); err != nil {
 		return nil, err
 	}
-	c.mu.Lock()
-	c.last = v
-	c.mu.Unlock()
 	return v, nil
+}
+
+// self is the address of the access point that answers as the conductor.
+func (c *Collector) self(aps string) string {
+	for _, a := range parseAPs(aps) {
+		if a.conductor {
+			return a.ip
+		}
+	}
+	return c.host
+}
+
+// readOwn reads what each access point only knows about itself.
+func (s *session) readOwn() (log, lldp string, err error) {
+	if lldp, err = s.readLLDP(); err != nil {
+		return "", "", err
+	}
+	log, err = s.run(cmdLog)
+	return log, lldp, err
+}
+
+// visitMembers reads the other access points. One that can't be read is named
+// in v.unread and doesn't keep the others from being read.
+func (c *Collector) visitMembers(ctx context.Context, v *visit) {
+	self := c.self(v.aps)
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	slots := make(chan struct{}, readers)
+	for _, a := range parseAPs(v.aps) {
+		if a.ip == self {
+			continue
+		}
+		wg.Go(func() {
+			slots <- struct{}{}
+			defer func() { <-slots }()
+			log, lldp, err := c.readMember(ctx, a.ip)
+			mu.Lock()
+			defer mu.Unlock()
+			if err != nil {
+				v.unread = append(v.unread, fmt.Sprintf("log and neighbours of %s: %v", a.name, err))
+				return
+			}
+			v.logs[a.ip], v.lldp[a.ip] = log, lldp
+		})
+	}
+	wg.Wait()
+	slices.Sort(v.unread)
+}
+
+func (c *Collector) readMember(ctx context.Context, ip string) (log, lldp string, err error) {
+	s, err := c.dial(ctx, ip)
+	if err != nil {
+		return "", "", err
+	}
+	defer s.close()
+	return s.readOwn()
 }
 
 // Parse implements collector.Fetcher.
@@ -199,6 +279,7 @@ func Parse(name string, raw collector.Raw) (*collector.Snapshot, error) {
 			Model: a.model, Serial: a.serial, OS: "Aruba Instant", OSVersion: configVersion(text), MgmtIP: a.ip,
 			Status: model.StatusUp, Yields: true, Source: Kind})
 		snap.Addresses = append(snap.Addresses, model.Address{DeviceKey: a.key(), IP: a.ip, Source: Kind})
+		addPorts(snap, &a, string(raw[LLDPFile(a.ip)]))
 	}
 	addConfig(snap, text)
 	return snap, nil

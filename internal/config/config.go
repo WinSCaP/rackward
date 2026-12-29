@@ -296,7 +296,7 @@ type Collectors struct {
 	TelltaleDNS []TelltaleDNS `yaml:"telltaledns"`
 	Kea         []Kea         `yaml:"kea"`
 	SNMP        []SNMP        `yaml:"snmp"`
-	// ArubaSSH is an Aruba Instant cluster's config and logs (decision 0175).
+	// ArubaSSH is an Aruba Instant cluster's config, logs and cables (decisions 0175, 0177).
 	ArubaSSH []ArubaSSH `yaml:"aruba_ssh"`
 	// Reverse proxies and tunnels (M11, decision 0025).
 	Caddy      []Caddy      `yaml:"caddy"`

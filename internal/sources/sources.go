@@ -151,7 +151,7 @@ var specs = []KindSpec{
 			{Name: "community", Label: "Community (v2c)", Type: "password", Secret: true},
 		}},
 	{Kind: "aruba_ssh", Label: "Aruba Instant (SSH)",
-		Help: "The configuration and logs of Aruba Instant access points, over SSH with their View Only account (setup guide §9d). Add it next to Aruba Instant, which reads the rest over SNMP.",
+		Help: "The configuration, logs and cables of Aruba Instant access points, over SSH with their View Only account (setup guide §9d). Add it next to Aruba Instant, which reads the rest over SNMP.",
 		Fields: []Field{
 			{Name: "target", Label: "Address", Type: "text", Required: true, Placeholder: "10.0.0.30 (or 10.0.0.30:22)",
 				Help: "The virtual controller's IP address or, if none is set, that of the access point that is conductor."},

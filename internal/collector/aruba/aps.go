@@ -9,6 +9,7 @@ import (
 // ap is one row of `show aps`.
 type ap struct {
 	name, ip, model, serial string
+	uplink                  string // "eth0"
 	conductor               bool
 }
 
@@ -49,7 +50,8 @@ func parseAPs(out string) []ap {
 			return cells[i]
 		}
 		typ, _, _ := strings.Cut(cell("Type"), "(") // "515(indoor)"
-		list = append(list, ap{name: m[1], ip: m[2], conductor: m[3] == "*", model: typ, serial: cell("Serial #")})
+		list = append(list, ap{name: m[1], ip: m[2], conductor: m[3] == "*", model: typ, serial: cell("Serial #"),
+			uplink: cell("Uplink Port")})
 	}
 	return list
 }

@@ -108,7 +108,7 @@ proving it works *and* that it really is read-only, and adding it to the config.
 | VMware ESXi over SNMP (§9b) | ESXi 6.7 U3 (mini PC, 4 VMs), ESXi 8.0 U3 (nested under VMware Workstation, 1 VM) | ✅ every step in §9b: v3 user by `esxcli`, VMs with MACs and port groups, hardware, datastores and OSDATA with sizes matching `esxcli storage filesystem list`, a SET ignored (8.0), firewall limited to one address (8.0) (2026-12-02). VMs on the map behind a switch port: not checked (no switch read in that network) |
 | Junos EX over SNMP (§9) | 2× EX2200-C-12P-2G, Junos 12.3R12, non-ELS (v2c), reported by a contributor | ⚠️ two switches shown as two devices, four cables as four links (two LAG members under `ae0`) with the name rule (2026-12-03). The ifStackTable path and the chassis-ID veto (decision 0058) are not yet checked on a live Junos switch |
 | Aruba Instant over SNMP (§9c) | 3 × Aruba 515, Instant 8.13.0.0 (a user's), read at the conductor | ⚠️ v3 with SHA and AES answers, and lists all three access points with name, model, serial, CPU, memory, uptime and status, their radios and their Wi-Fi clients; no LLDP-MIB (`snmpwalk`, 2026-12-28). Not yet read by Rackward itself; the menus are from Aruba's documentation |
-| Aruba Instant over SSH (§9d) | 3 × Aruba 515, Instant 8.13.0.0 (a user's) | ⚠️ the three commands answer to a read-only account, and their real, masked output is read correctly (2026-12-28). Rackward itself has not signed in to a real access point yet |
+| Aruba Instant over SSH (§9d) | 3 × Aruba 515, Instant 8.13.0.0 (a user's) | ⚠️ the commands answer to a read-only account (except the one for eth1, not tried), and their real, masked output is read correctly (2026-12-28). Rackward itself has not signed in to a real access point yet |
 | Devices and cables added by hand, suggestions (§9a) | dev lab | ✅ a suggested port accepted, a dumb switch added and cabled in the UI (2026-11-22) |
 | Unraid (§6a) | — | ⚠️ written from the Unraid API's GraphQL schema (synthetic fixtures); no Unraid server in the lab |
 | Synology (§6b) | — | ⚠️ written from DSM 7 Web API answers recorded by py-synologydsm-api (synthetic fixtures); no Synology in the lab |
@@ -2106,13 +2106,14 @@ With a community instead: `version: v2c` and `community: ${RACKWARD_SNMP_COMMUNI
 SNMP (§9c) gives the access points, their radios and the Wi-Fi clients. This second source adds what SNMP doesn't have. Each works
 without the other; with both, every access point is still one device.
 
-**Rackward reads**, with three commands and nothing else:
+**Rackward reads**, with these commands and nothing else:
 
 | Command | Gives |
 |---|---|
 | `show running-config` | the cluster's configuration, every version of it, under *Monitoring → Configs* (§14f) |
 | `show log system`, on each access point | their logs, in *Logs* (§14a): logins, failed logins, warnings and errors |
-| `show aps` | which access points there are: name, address, model, serial |
+| `show aps` | which access points there are: name, address, model, serial, and the port each one uses as its uplink |
+| `show ap debug lldp neighbor`, and the same with `interface eth0 detail` or `interface eth1 detail`, on each access point | what each access point is plugged into, for the cables on the map |
 
 ### Use the View Only account
 On the conductor's web page, as an admin: *Configuration → System → Admin → **View Only***. Set a username (`view-only`)
@@ -2126,7 +2127,7 @@ addresses of **all** your access points (each can have its own key):
 ssh-keyscan -t ed25519,ecdsa,rsa 10.0.0.31 10.0.0.32 10.0.0.33 2>/dev/null | awk '{print $2, $3}' | sort -u | paste -sd,
 ```
 The one line it prints is the host key setting. Without `ssh-keyscan`: leave it empty and press **Test**. The error shows the
-key of the address you entered; the other access points' keys show under *Logs → Where logs come from*.
+key of the address you entered. With that one set, **Test** also names the other access points whose key is missing, with their keys.
 
 ### Verify
 ```sh
@@ -2152,7 +2153,10 @@ collectors:
 - **Secrets** (Wi-Fi passphrases, the virtual controller's key, password hashes, RADIUS and SNMP secrets) are masked the moment the
   configuration arrives. A downloaded version is for comparing, not for restoring.
 - The configuration belongs to the cluster, so it is listed under the source's name and not on one access point's page.
-- *"isn't in Host key"* for one access point: add its key too. The logs of the others are read meanwhile.
+- *"isn't in Host key"* for one access point: add its key too. The logs and cables of the others are read meanwhile.
+- **Cables** need LLDP on the switch or router too. When it reports the access point as well, the cable is confirmed from both ends.
+- **Ports:** each access point's uplink port, and other network ports with an LLDP neighbour. Speed and unused ports show only for the
+  conductor, over SNMP (§9c).
 - *"two reads in a row differ"*: the configuration was being changed. It is read again in the next cycle.
 - Rackward signs in about every 5 minutes, and Instant logs that. Rackward leaves its own logins out of *Logs*, so use the
   View Only account for nothing else: other logins with it wouldn't show either.
