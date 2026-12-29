@@ -88,6 +88,7 @@ var Apps = []App{
 	{Slug: "unifi", Name: "UniFi", Category: CatNetwork, Titles: []string{"UniFi OS", "UniFi Network", "UniFi"}},
 	{Slug: "omada", Name: "Omada Controller", Category: CatNetwork, Titles: []string{"Omada Controller", "Omada"}},
 	{Slug: "routeros", Name: "MikroTik RouterOS", Category: CatNetwork, Titles: []string{"RouterOS"}},
+	{Slug: arubaApp, Name: "Aruba Instant", Category: CatNetwork, Titles: []string{"Aruba Instant"}},
 	{Slug: "swos", Name: "MikroTik SwitchOS", Category: CatNetwork, Titles: []string{"SwOS", "SwitchOS"}},
 	{Slug: "wg-easy", Name: "WireGuard", Category: CatNetwork, Titles: []string{"WireGuard"}, Names: []string{"wireguard", "wg"}},
 	{Slug: "headscale", Name: "Headscale", Category: CatNetwork, Titles: []string{"Headscale", "headplane"}},
@@ -413,7 +414,7 @@ var Apps = []App{
 // SourceApps maps a source kind to the app its web UI is.
 var SourceApps = map[string]string{
 	"proxmox": "proxmox", "truenas": "truenas", "unifi": "unifi", "mikrotik": "routeros", "swos": "swos",
-	"unifi_drive": "unifi",
+	"unifi_drive": "unifi", arubaKind: arubaApp, // decision 0176: WebSources says which SNMP source is one
 }
 
 // AppSources maps an app to the source kind that reads it at the address its

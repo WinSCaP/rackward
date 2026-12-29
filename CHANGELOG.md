@@ -14,6 +14,8 @@ source carries; set it to the new number with the release's section.
   router port it is plugged into and not on a VLAN or the bridge.
 - **Wi-Fi of Aruba Instant.** The same source shows each access point's radios (channel, power, airtime in use) and the clients on them with their signal, and says when one moves to another access point.
   Checked against the same read-out, except for the moving.
+- **A card on Home for an Aruba Instant cluster,** as MikroTik has: uptime, processor and memory of the access point worst off, Wi-Fi clients, access points up and firmware. It comes by itself once
+  the source has been read, and opens the virtual controller's page.
 - **Aruba Instant has its own form and step-by-step guide** under Sources → Network (setup guide §9c), with a v3 user or a read-only community. Written from Aruba's documentation.
 - **Aruba Instant's configuration and logs, over SSH.** A second source, *Aruba Instant (SSH)*, signs in with the access points' View Only account. Every version of the cluster's configuration
   is kept and compared on the Configs page, with its secrets masked, and each access point's own log shows in Logs (setup guide §9d). Not tried on a real cluster yet.

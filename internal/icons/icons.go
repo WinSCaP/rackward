@@ -34,6 +34,7 @@ var Names = map[string]string{
 	"esxi":           "vmware-esxi",
 	"routeros":       "mikrotik",
 	"swos":           "mikrotik",
+	"aruba-instant":  "aruba",
 	"wg-easy":        "wireguard",
 	"tubearchivist":  "tube-archivist",
 	"zwave-js-ui":    "z-wave-js-ui",

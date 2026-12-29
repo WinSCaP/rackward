@@ -1829,6 +1829,8 @@ export interface HomeFact {
   level?: "warn" | "danger";
   main?: boolean;
   href?: string;
+  /** What a short label leaves out. */
+  hint?: string;
 }
 
 /** Something that needs looking at, alert rule or not. */
