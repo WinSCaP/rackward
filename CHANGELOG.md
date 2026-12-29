@@ -17,6 +17,8 @@ source carries; set it to the new number with the release's section.
 - **Aruba Instant has its own form and step-by-step guide** under Sources → Network (setup guide §9c), with a v3 user or a read-only community. Written from Aruba's documentation.
 - **Aruba Instant's configuration and logs, over SSH.** A second source, *Aruba Instant (SSH)*, signs in with the access points' View Only account. Every version of the cluster's configuration
   is kept and compared on the Configs page, with its secrets masked, and each access point's own log shows in Logs (setup guide §9d). Not tried on a real cluster yet.
+- **Aruba Instant access points say where they are plugged in.** The SSH source also reads each access point's uplink port and its LLDP neighbours, so the map has its cables even when the
+  switch or router doesn't report them. When both do, the cable is confirmed from both ends.
 
 ## v1.28.0 — 2026-12-28
 

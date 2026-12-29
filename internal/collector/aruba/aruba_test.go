@@ -54,6 +54,47 @@ func TestParse(t *testing.T) {
 	}
 }
 
+// Each access point's uplink and its neighbours: the router once per VLAN and once for the port.
+func TestParsePorts(t *testing.T) {
+	snap, err := Parse("aruba-ssh", readFixture(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(snap.Interfaces) != 3 || len(snap.Neighbors) != 7 {
+		t.Fatalf("%d interfaces, %d neighbours: %+v", len(snap.Interfaces), len(snap.Neighbors), snap.Neighbors)
+	}
+	for _, i := range snap.Interfaces {
+		if i.Name != "eth0" || !i.OperUp || i.Kind != model.IfEthernet {
+			t.Errorf("interface %+v", i)
+		}
+	}
+	n := snap.Neighbors[2]
+	if n.DeviceKey != "ap:SYNTHAP001" || n.LocalPort != "eth0" || n.ChassisID != "02:00:00:00:05:01" || n.PortID != "ether2" ||
+		n.PortDesc != "bridge/ether2" || n.SysName != "router-1" || !slices.Equal(n.MgmtIPs, []string{"10.0.0.1"}) {
+		t.Errorf("neighbour %+v", n)
+	}
+}
+
+func TestParseLLDPOther(t *testing.T) {
+	// A second port, no address, a port ID that is a MAC; and answers that hold no neighbour.
+	ns := parseLLDP("Interface: eth1, Number of neighbors: 1\n\nChassis id: 02-00-00-00-06-01\n" +
+		"Interface description: Port 3, uplink, ID: 02:00:00:00:06:03, MTU: 1500\nSystem name: sw-1\n")
+	if len(ns) != 1 || ns[0].LocalPort != "eth1" || ns[0].ChassisID != "02:00:00:00:06:01" || ns[0].PortDesc != "Port 3, uplink" ||
+		ns[0].PortID != "02:00:00:00:06:03" || len(ns[0].MgmtIPs) != 0 {
+		t.Errorf("neighbours %+v", ns)
+	}
+	for _, s := range []string{"", "% Parse error\n", "Interface: eth0, Number of neighbors: 0\n"} {
+		if ns := parseLLDP(s); len(ns) != 0 {
+			t.Errorf("%q: %+v", s, ns)
+		}
+	}
+	snap := collector.NewSnapshot("x", Kind)
+	addPorts(snap, &ap{ip: "10.0.0.9", uplink: "mesh"}, "")
+	if len(snap.Interfaces) != 0 {
+		t.Errorf("a mesh uplink became a port: %+v", snap.Interfaces)
+	}
+}
+
 // Read over SNMP as well, an access point stays one device, and what SNMP says about it wins.
 func TestJoinsTheSNMPDevices(t *testing.T) {
 	mine, err := Parse("aruba-ssh", readFixture(t))
@@ -259,6 +300,15 @@ func (f *fakeAP) seen() (int, []string) {
 // serve answers like Instant 8: a banner, a prompt with a space behind it, the echo of each command, CR LF.
 func serve(t *testing.T, answers map[string]string) *fakeAP {
 	t.Helper()
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return serveOn(t, l, answers)
+}
+
+func serveOn(t *testing.T, l net.Listener, answers map[string]string) *fakeAP {
+	t.Helper()
 	_, priv, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		t.Fatal(err)
@@ -275,10 +325,6 @@ func serve(t *testing.T, answers map[string]string) *fakeAP {
 		return nil, nil
 	}}
 	cfg.AddHostKey(signer)
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
 	t.Cleanup(func() { _ = l.Close() })
 	f.addr = l.Addr().String()
 	go func() {
@@ -348,7 +394,8 @@ func fakeCluster(t *testing.T) *fakeAP {
 	raw := readFixture(t)
 	aps := strings.Split(string(raw[FileAPs]), "\n")
 	return serve(t, map[string]string{cmdAPs: strings.Join(aps[:6], "\n"), // the conductor alone: the others can't be faked on one address
-		cmdConfig: secretConfig + "clock timezone Amsterdam 01 00\n", cmdLog: string(raw[LogFile("10.0.0.31")])})
+		cmdConfig: secretConfig + "clock timezone Amsterdam 01 00\n", cmdLog: string(raw[LogFile("10.0.0.31")]),
+		cmdLLDP: "eth0       02:00:00:00:05:01  B:R           bridge/ether2     110\n", cmdLLDP0: string(raw[LLDPFile("10.0.0.31")])})
 }
 
 func source(f *fakeAP) config.ArubaSSH {
@@ -373,7 +420,7 @@ func TestFetch(t *testing.T) {
 		}
 	}
 	snap, err := c.Parse(raw)
-	if err != nil || len(snap.Devices) != 1 || len(snap.Configs) != 1 || len(snap.Warnings) != 0 {
+	if err != nil || len(snap.Devices) != 1 || len(snap.Configs) != 1 || len(snap.Warnings) != 0 || len(snap.Neighbors) != 3 {
 		t.Fatalf("snapshot %+v %v", snap, err)
 	}
 
@@ -392,7 +439,7 @@ func TestFetch(t *testing.T) {
 	if logins != 1 {
 		t.Errorf("%d logins, want 1", logins)
 	}
-	if !slices.Equal(sent, []string{cmdAPs, cmdConfig, cmdConfig, cmdLog}) {
+	if !slices.Equal(sent, []string{cmdAPs, cmdConfig, cmdConfig, cmdLLDP, cmdLLDP0, cmdLog}) {
 		t.Errorf("sent %q", sent)
 	}
 	// Without a cycle for a while, the log is read by itself.
@@ -405,16 +452,63 @@ func TestFetch(t *testing.T) {
 	}
 }
 
+// Every access point is asked for its own log and neighbours, in one login each per cycle.
+func TestFetchMembers(t *testing.T) {
+	raw := readFixture(t)
+	answers := func(ip string) map[string]string {
+		return map[string]string{cmdAPs: strings.ReplaceAll(string(raw[FileAPs]), "10.0.0.3", "127.0.0."),
+			cmdConfig: secretConfig + "clock timezone Amsterdam 01 00\n", cmdLog: string(raw[LogFile("10.0.0.32")]),
+			cmdLLDP: "eth0       02:00:00:00:05:01  B:R           bridge/ether2     110\n", cmdLLDP0: string(raw[LLDPFile(ip)])}
+	}
+	first := serve(t, answers("10.0.0.31"))
+	_, port, _ := net.SplitHostPort(first.addr)
+	l, err := net.Listen("tcp", "127.0.0.2:"+port)
+	if err != nil {
+		t.Skip("this system has no 127.0.0.2: ", err)
+	}
+	second := serveOn(t, l, answers("10.0.0.32"))
+	cfg := source(first) // the third access point's host key is missing
+	cfg.HostKey += "," + keyText(second.key)
+	if l, err = net.Listen("tcp", "127.0.0.3:"+port); err != nil {
+		t.Skip("this system has no 127.0.0.3: ", err)
+	}
+	serveOn(t, l, answers("10.0.0.33"))
+	c, err := New(cfg, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	snap, err := c.Collect(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(snap.Devices) != 3 || len(snap.Interfaces) != 3 || len(snap.Neighbors) != 5 || len(snap.Warnings) != 1 ||
+		!strings.Contains(snap.Warnings[0], "of ap-office: ") || !strings.Contains(snap.Warnings[0], "isn't in Host key") {
+		t.Errorf("%d devices, %d ports, %d neighbours, warnings %q", len(snap.Devices), len(snap.Interfaces), len(snap.Neighbors), snap.Warnings)
+	}
+	lr, err := c.FetchLogs(ctx, time.Time{})
+	if err != nil || len(lr[LogFile("127.0.0.1")]) == 0 || len(lr[LogFile("127.0.0.2")]) == 0 || len(lr[FileMissing]) == 0 {
+		t.Errorf("logs %v (%v)", lr.Files(), err)
+	}
+	for _, f := range []*fakeAP{first, second} {
+		if n, _ := f.seen(); n != 1 {
+			t.Errorf("%d logins, want 1", n)
+		}
+	}
+}
+
 // One access point that can't be read doesn't take the others' logs with it.
 func TestMemberLogMissing(t *testing.T) {
 	raw := readFixture(t)
 	c := &Collector{name: "x", host: "10.0.0.31", port: "22", now: time.Now}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel() // no access point answers
-	out := collector.Raw{}
-	note := c.memberLogs(ctx, &visit{aps: string(raw[FileAPs]), log: "kept"}, out)
-	if string(out[LogFile("10.0.0.31")]) != "kept" || len(out) != 1 || !strings.Contains(note, "log of ap-office") || !strings.Contains(note, "log of ap-hall") {
-		t.Errorf("logs %q, note %q", out, note)
+	v := &visit{aps: string(raw[FileAPs]), logs: map[string]string{"10.0.0.31": "kept"}, lldp: map[string]string{}}
+	c.visitMembers(ctx, v)
+	note := strings.Join(v.unread, "\n")
+	if v.logs["10.0.0.31"] != "kept" || len(v.logs) != 1 || !strings.Contains(note, "of ap-office: ") || !strings.Contains(note, "of ap-hall  (1): ") {
+		t.Errorf("logs %q, note %q", v.logs, note)
 	}
 }
 

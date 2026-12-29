@@ -10,7 +10,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/Bestbow35/rackward/internal/collector"
@@ -28,21 +27,17 @@ const (
 // LogFile is one access point's log.
 func LogFile(ip string) string { return path.Join(dirLogs, ip+".txt") }
 
-const (
-	// A visit younger than this still counts: a cycle brings a new one every
-	// 5 minutes (schedule.discovery's default).
-	visitAge = 6 * time.Minute
-	// How many access points are read at once.
-	logReaders = 4
-)
+// A visit younger than this still counts: a cycle brings a new one every
+// 5 minutes (schedule.discovery's default).
+const visitAge = 6 * time.Minute
 
 // FetchLogs implements collector.LogReader. It is asked every minute, but
-// logs in only after a new visit to the conductor, or when there was none
-// for a while: each login is itself a line or two in the log. Instant can't
-// filter by time; entries already stored are skipped by their key.
+// logs in only when there was no visit for a while: each login is itself a
+// line or two in the log. Instant can't filter by time; entries already
+// stored are skipped by their key.
 func (c *Collector) FetchLogs(ctx context.Context, _ time.Time) (collector.Raw, error) {
 	c.mu.Lock()
-	v, done, note := c.last, c.logsAt, c.logsNote
+	v, done := c.last, c.logsAt
 	c.mu.Unlock()
 	if v == nil || c.now().Sub(v.at) > visitAge {
 		var err error
@@ -57,59 +52,17 @@ func (c *Collector) FetchLogs(ctx context.Context, _ time.Time) (collector.Raw, 
 		}
 		raw[FileNow] = []byte(v.at.UTC().Format(time.RFC3339))
 		raw[FileClock] = []byte(clockLines(v.config))
-		note = c.memberLogs(ctx, v, raw)
+		for ip, text := range v.logs {
+			raw[LogFile(ip)] = []byte(text)
+		}
 		c.mu.Lock()
-		c.logsAt, c.logsNote = v.at, note
+		c.logsAt = v.at
 		c.mu.Unlock()
 	}
-	if note != "" {
-		raw[FileMissing] = []byte(note + "\n")
+	if len(v.unread) > 0 {
+		raw[FileMissing] = []byte(strings.Join(v.unread, "\n") + "\n")
 	}
 	return raw, nil
-}
-
-// memberLogs adds the conductor's log and reads the other access points'.
-// One that can't be read is named in the note it returns.
-func (c *Collector) memberLogs(ctx context.Context, v *visit, raw collector.Raw) string {
-	aps := parseAPs(v.aps)
-	self := c.host
-	if i := slices.IndexFunc(aps, func(a ap) bool { return a.conductor }); i >= 0 {
-		self = aps[i].ip
-	}
-	raw[LogFile(self)] = []byte(v.log)
-	var mu sync.Mutex
-	var wg sync.WaitGroup
-	var notes []string
-	slots := make(chan struct{}, logReaders)
-	for _, a := range aps {
-		if a.ip == self {
-			continue
-		}
-		wg.Go(func() {
-			slots <- struct{}{}
-			defer func() { <-slots }()
-			text, err := c.readLog(ctx, a.ip)
-			mu.Lock()
-			defer mu.Unlock()
-			if err != nil {
-				notes = append(notes, fmt.Sprintf("log of %s: %v", a.name, err))
-				return
-			}
-			raw[LogFile(a.ip)] = []byte(text)
-		})
-	}
-	wg.Wait()
-	slices.Sort(notes)
-	return strings.Join(notes, "\n")
-}
-
-func (c *Collector) readLog(ctx context.Context, ip string) (string, error) {
-	s, err := c.dial(ctx, ip)
-	if err != nil {
-		return "", err
-	}
-	defer s.close()
-	return s.run(cmdLog)
 }
 
 // ParseLogs implements collector.LogReader. Rackward's own logins are left out.

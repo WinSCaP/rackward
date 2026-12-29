@@ -601,8 +601,8 @@ var guides = map[string]kindInfo{
 			Doc: "§9c Aruba Instant (over SNMP)",
 		}},
 	"aruba_ssh": {Category: "network",
-		Short: "Aruba Instant's configuration and logs, over SSH",
-		Adds:  "What SNMP doesn't have: every version of the cluster's configuration on the Configs page, side by side and with its secrets masked, and each access point's own log in Logs (logins, failed logins, warnings and errors).",
+		Short: "Aruba Instant's configuration, logs and cables, over SSH",
+		Adds:  "What SNMP doesn't have: every version of the cluster's configuration on the Configs page, side by side and with its secrets masked, and each access point's own log in Logs (logins, failed logins, warnings and errors), and the switch port each one is plugged into, for the map.",
 		Guide: Guide{
 			Needs: []string{
 				"Access points on Aruba Instant 8.x. For the access points themselves, their radios and Wi-Fi clients, also add Aruba Instant (SNMP).",
@@ -616,7 +616,7 @@ var guides = map[string]kindInfo{
 				{Text: "In Rackward: Address is the Virtual Controller IP or, if none is set, the address of the access point that is conductor. Username and password are the View Only account's, and Host key is the line from the step before."},
 				{Text: stepTest},
 			},
-			Check: "The View Only account can't change anything. Rackward sends three commands only: show aps, show running-config and show log system.",
+			Check: "The View Only account can't change anything. Rackward sends show commands only: show aps, show running-config, show log system and show ap debug lldp neighbor.",
 			Tips: []string{
 				"\"the host key isn't set\": the error shows the key this address has. Compare it, paste it into Host key and test again.",
 				"\"isn't in Host key\": another access point is conductor now, or one was added or replaced. Add its key after a comma.",

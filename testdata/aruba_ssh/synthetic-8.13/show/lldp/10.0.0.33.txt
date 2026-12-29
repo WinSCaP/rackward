@@ -1,0 +1,62 @@
+Interface: eth0, Number of neighbors: 2
+
+------------------------------------------------------------
+
+Chassis id: 02:00:00:00:05:01, Management address: 10.0.20.1
+Interface description: vlan20, ID: vlan20, MTU: 0
+Last Update: 2026-12-28 20:18:28
+Time to live: 121, Expires in: 106 secs
+System capabilities : Bridge, Router
+Enabled capabilities: Bridge, Router
+System name: router-1
+System description: 
+  MikroTik RouterOS 7.24.5 (stable) 2026-09-29 14:21:27 RB5009UPr+S+
+
+Link aggregation id: 0
+
+Auto negotiation: Not advertised 
+Media attached unit type: Not advertised
+
+802.3 Power via MDI not advertised
+
+802.3az EEE not advertised
+
+LLDP-MED:    
+Device Type:  Network Connectivity Device
+Capability:   LLDP-MED capabilities
+
+
+
+------------------------------------------------------------
+
+Chassis id: 02:00:00:00:05:01, Management address: 10.0.0.1
+Interface description: bridge/ether7, ID: ether7, MTU: 0
+Last Update: 2026-12-28 20:18:28
+Time to live: 121, Expires in: 106 secs
+System capabilities : Bridge, Router
+Enabled capabilities: Bridge, Router
+System name: router-1
+System description: 
+  MikroTik RouterOS 7.24.5 (stable) 2026-09-29 14:21:27 RB5009UPr+S+
+
+Link aggregation id: 0
+
+Auto negotiation: Not advertised 
+Media attached unit type: Not advertised
+
+802.3 Power: 
+ MDI Power:    supported: yes, enabled: yes, pair control: no
+ Device type:  PSE
+ Power pairs:  spare
+ Class:        class 0
+ Power type:   2
+ Power Source: unknown
+ Power Priority: unknown
+ PD Requested Power Value (mW): 25500
+ PSE Allocated Power Value (mW): 25500
+
+802.3az EEE not advertised
+
+LLDP-MED:    
+Device Type:  Network Connectivity Device
+Capability:   LLDP-MED capabilities, Extended power via MDI/PSE
