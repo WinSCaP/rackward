@@ -34,7 +34,7 @@ func (s *server) homeLive(ctx context.Context, tiles []home.Tile, cards []HomeTi
 	for _, b := range buildBackups(st, s.rules, time.Now()).Items {
 		in.Backups = append(in.Backups, b.Item)
 	}
-	in.Fails = s.failedSources(ctx)
+	in.Fails = s.failedSources(ctx, st)
 	l := home.NewLive(tiles, in)
 	all, byCard := l.Problems()
 	for i := range cards {
@@ -48,7 +48,7 @@ func (s *server) homeLive(ctx context.Context, tiles []home.Tile, cards []HomeTi
 }
 
 // failedSources are the enabled sources whose last read failed.
-func (s *server) failedSources(ctx context.Context) []home.SourceFail {
+func (s *server) failedSources(ctx context.Context, st *diff.State) []home.SourceFail {
 	if s.homeSet.Sources == nil {
 		return nil
 	}
@@ -56,6 +56,7 @@ func (s *server) failedSources(ctx context.Context) []home.SourceFail {
 	if err != nil {
 		return nil // homeInput logged it
 	}
+	refs = home.WebSources(refs, st)
 	runs, err := s.data.LastRuns(ctx)
 	if err != nil {
 		s.log.Warn("api: start page: sources", "err", err)

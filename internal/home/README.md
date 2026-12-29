@@ -46,3 +46,5 @@ with its own icon and live status. **No store writes except `web_ident`**, throu
   UI setting `home_look`. `DefaultLook`, `ParseLook` (unreadable = default), `Clean` (checks and bounds every value).
   `Wallpaper` (decision 0108): one of `Wallpapers` by name, drawn in place of the uploaded image (`""` = the image, if
   any, as before); the browser draws it from `--wp-<name>` in `web/src/styles.css`. YAML calls it `background`.
+- `aruba.go` (decision 0176): `WebSources` gives an SNMP source a card only when what it read is an Aruba Instant cluster; `clusterFacts`
+  are its figures, those of the access point worst off. Tests: `aruba_test.go`, and `internal/api/homearuba_test.go` on the recording.

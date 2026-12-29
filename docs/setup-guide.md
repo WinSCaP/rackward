@@ -2084,6 +2084,8 @@ collectors:
 With a community instead: `version: v2c` and `community: ${RACKWARD_SNMP_COMMUNITY}`, without the v3 lines.
 
 ### Notes
+- **Home** gets one card for the whole cluster after the first read. *min uptime*, *max CPU* and *max RAM* are those of the access
+  point worst off. The card opens the virtual controller's page (`https://<target>:4343`).
 - **Only the conductor has the list.** Read at its own address, another access point gives only itself: model, firmware
   and ports, without serial, CPU, memory, uptime or Wi-Fi clients. If the others stop being updated, check which one is conductor.
 - `Unknown user name`: the access point that answered doesn't have that v3 user. Check the name, that you clicked **Save**

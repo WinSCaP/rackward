@@ -30,7 +30,7 @@ func homeLinks(st *store.Store) func(ctx context.Context) ([]home.LinkRef, error
 	}
 }
 
-// homeSources lists the enabled sources whose web UI is a start page tile.
+// homeSources lists the enabled sources whose web UI is a start page tile, and the SNMP ones, which can be.
 func homeSources(srcs *sources.Catalog) func(ctx context.Context) ([]home.SourceRef, error) {
 	return func(ctx context.Context) ([]home.SourceRef, error) {
 		list, err := srcs.List(ctx)
@@ -40,6 +40,9 @@ func homeSources(srcs *sources.Catalog) func(ctx context.Context) ([]home.Source
 				continue
 			}
 			u, _ := s.Fields["url"].(string)
+			if s.Kind == "snmp" { // home.WebSources says which are an Aruba Instant cluster
+				u, _ = s.Fields["target"].(string)
+			}
 			if u == "" {
 				continue
 			}

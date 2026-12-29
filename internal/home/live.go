@@ -146,6 +146,8 @@ type Fact struct {
 	Main bool `json:"main,omitempty"`
 	// Href is the Rackward page that says more ("#/backups").
 	Href string `json:"href,omitempty"`
+	// Hint says what a short label leaves out, shown on hover.
+	Hint string `json:"hint,omitempty"`
 }
 
 // Problem is something about a card, or about no card at all, to look at.
@@ -184,6 +186,7 @@ type Live struct {
 	byIP  map[string]string // address → device ID
 	tiles []Tile
 	dev   []string                // the device ID behind each tile ("" = none known)
+	aps   map[int][]*diff.Device  // tile index → the access points of the Aruba cluster it is (decision 0176)
 	media map[int]*store.MediaApp // tile index → the media app it is
 	app   map[string]int          // media app name → its tile's index
 	off   map[string]bool         // devices that are off and may be (decision 0141)
@@ -192,7 +195,7 @@ type Live struct {
 // NewLive indexes the input for these tiles.
 func NewLive(tiles []Tile, in LiveInput) *Live {
 	l := &Live{in: in, devs: map[string]*diff.Device{}, byIP: map[string]string{}, tiles: tiles,
-		media: map[int]*store.MediaApp{}, app: map[string]int{}}
+		media: map[int]*store.MediaApp{}, app: map[string]int{}, aps: map[int][]*diff.Device{}}
 	if in.State == nil {
 		l.in.State = &diff.State{}
 	}
@@ -205,7 +208,7 @@ func NewLive(tiles []Tile, in LiveInput) *Live {
 			l.byIP[d.MgmtIP] = d.ID
 		}
 	}
-	for _, t := range tiles {
+	for i, t := range tiles {
 		id := t.DeviceID
 		if id == "" {
 			if u, err := url.Parse(t.URL); err == nil {
@@ -213,6 +216,9 @@ func NewLive(tiles []Tile, in LiveInput) *Live {
 			}
 		}
 		l.dev = append(l.dev, id)
+		if aps := tileCluster(st, &t, id); len(aps) > 0 {
+			l.aps[i] = aps
+		}
 	}
 	if in.Media != nil {
 		for i := range in.Media.Apps {
@@ -267,7 +273,7 @@ func sameHostPort(a, b string) bool {
 // Proxmox node), not of an app running on it.
 func (l *Live) system(i int) bool {
 	app := l.tiles[i].App
-	if l.tiles[i].Kind == "source" {
+	if l.tiles[i].Kind == "source" || l.aps[i] != nil {
 		return true
 	}
 	if app == "esxi" {
@@ -283,7 +289,8 @@ func (l *Live) system(i int) bool {
 func (l *Live) deviceCards(id string, kind model.HealthKind) []int {
 	var on, own []int
 	for i := range l.tiles {
-		if id == "" || l.dev[i] != id || l.tiles[i].AutoHidden {
+		mine := l.dev[i] == id || slices.ContainsFunc(l.aps[i], func(d *diff.Device) bool { return d.ID == id })
+		if id == "" || !mine || l.tiles[i].AutoHidden {
 			continue
 		}
 		on = append(on, i)
@@ -505,6 +512,9 @@ func (l *Live) Facts(key string, hasWidget bool) []Fact {
 				out = append(out, f)
 			}
 		}
+	}
+	if aps := l.aps[i]; aps != nil {
+		return append(out, l.clusterFacts(aps, hasWidget)...)
 	}
 	if id == "" {
 		return out

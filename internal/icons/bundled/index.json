@@ -67,6 +67,11 @@
   "type": "svg"
  },
  {
+  "app": "aruba-instant",
+  "name": "aruba",
+  "type": "svg"
+ },
+ {
   "app": "audiobookshelf",
   "name": "audiobookshelf",
   "type": "svg"

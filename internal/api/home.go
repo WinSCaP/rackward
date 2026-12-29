@@ -313,6 +313,7 @@ func (s *server) homeInput(ctx context.Context, hd HomeData) (in home.Input, st 
 		if err != nil {
 			s.log.Warn("api: start page sources", "err", err)
 		}
+		refs = home.WebSources(refs, st)
 		runs, err := s.data.LastRuns(ctx)
 		if err != nil {
 			return in, st, err

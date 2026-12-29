@@ -51,7 +51,7 @@ export function TileFacts({ t }: { t: HomeTile }) {
       {main.length > 0 && (
         <div className="wg-blocks tile-live">
           {main.map((f) => (
-            <span key={f.key} className={`wg-block ${f.level ? `wg-${f.level}` : ""}`}>
+            <span key={f.key} className={`wg-block ${f.level ? `wg-${f.level}` : ""}`} title={f.hint}>
               <span className="wg-value">{factText(f)}</span>
               <span className="wg-label">{f.label}</span>
             </span>
